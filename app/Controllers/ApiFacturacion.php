@@ -166,16 +166,16 @@ class ApiFacturacion extends BaseController
 
             $correlativo = $db->query("
                 SELECT * FROM correlativos
-                WHERE sede_id = ? AND tipo_comprobante_id = ? AND activo = 1
+                WHERE sede_id = ? AND tipo_comprobante_id = ? AND activo = 1 AND tipo_envio = ?
                 ORDER BY serie ASC LIMIT 1 FOR UPDATE
-            ", [$cfg->sede_id, $cfg->tipo_comprobante_id])->getRow();
+            ", [$cfg->sede_id, $cfg->tipo_comprobante_id, $tipoEnvio])->getRow();
 
             if (!$correlativo) {
                 $db->transComplete();
                 $omitidos[] = [
                     'cliente_id' => $cliente->id,
                     'razon_social' => $cliente->razon_social,
-                    'motivo' => 'No hay un correlativo activo configurado para la sede/tipo seleccionados.',
+                    'motivo' => "No hay un correlativo activo configurado para la sede/tipo seleccionados en el ambiente {$tipoEnvio}.",
                 ];
                 continue;
             }

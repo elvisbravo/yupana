@@ -347,7 +347,8 @@ class Comprobantes extends BaseController
             SELECT DISTINCT tc.id, tc.nombre, tc.abreviatura
             FROM correlativos c
             JOIN tipos_comprobante tc ON tc.id = c.tipo_comprobante_id
-            WHERE c.sede_id = ? AND c.activo = 1
+            JOIN sedes s ON s.id = c.sede_id
+            WHERE c.sede_id = ? AND c.activo = 1 AND c.tipo_envio = s.tipo_envio
             ORDER BY tc.id
         ", [$sedeId])->getResult();
 
@@ -364,12 +365,14 @@ class Comprobantes extends BaseController
         }
 
         $db = \Config\Database::connect();
-        $rows = $db->table('correlativos')
-            ->where('sede_id', $sedeId)
-            ->where('tipo_comprobante_id', $tipoId)
-            ->where('activo', 1)
-            ->orderBy('serie')
-            ->get()->getResult();
+        // Solo las series del ambiente (prueba/produccion) que tiene configurado la sede.
+        $rows = $db->query("
+            SELECT c.*
+            FROM correlativos c
+            JOIN sedes s ON s.id = c.sede_id
+            WHERE c.sede_id = ? AND c.tipo_comprobante_id = ? AND c.activo = 1 AND c.tipo_envio = s.tipo_envio
+            ORDER BY c.serie
+        ", [$sedeId, $tipoId])->getResult();
 
         return $this->response->setJSON($rows);
     }
