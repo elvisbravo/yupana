@@ -11,6 +11,7 @@ class ComprobantePdf
 {
     public function generar(int $comprobanteId): array
     {
+        helper('comprobante'); // numero_comprobante() lo usa la plantilla del PDF
         $db = \Config\Database::connect();
 
         $comprobante = $db->query('SELECT * FROM comprobantes_emitidos WHERE id = ?', [$comprobanteId])->getRow();

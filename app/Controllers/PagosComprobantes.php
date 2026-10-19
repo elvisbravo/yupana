@@ -159,7 +159,7 @@ class PagosComprobantes extends BaseController
         $pagado = $this->pagado($db, $comprobante->id);
         return [
             'id' => (int) $comprobante->id,
-            'comprobante' => $comprobante->serie . '-' . $comprobante->numero,
+            'comprobante' => numero_comprobante($comprobante->serie, $comprobante->numero),
             'cliente' => $comprobante->razon_social,
             'moneda' => $comprobante->moneda,
             'total' => round((float) $comprobante->total, 2),

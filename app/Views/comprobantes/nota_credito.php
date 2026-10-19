@@ -6,7 +6,7 @@
     <div class="col-12">
         <div>
             <h4 class="fw-bold">Generar Nota de Crédito</h4>
-            <p class="text-muted mb-0">Ref. comprobante <?= esc($comprobante->serie . '-' . $comprobante->numero) ?> (<?= esc($comprobante->tipo_nombre) ?>)</p>
+            <p class="text-muted mb-0">Ref. comprobante <?= esc(numero_comprobante($comprobante->serie, $comprobante->numero)) ?> (<?= esc($comprobante->tipo_nombre) ?>)</p>
         </div>
     </div>
 </div>
@@ -27,7 +27,7 @@
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Comprobante Afectado</label>
-                            <input type="text" class="form-control form-control-sm" value="<?= esc($comprobante->tipo_nombre . ' ' . $comprobante->serie . '-' . $comprobante->numero) ?>" readonly>
+                            <input type="text" class="form-control form-control-sm" value="<?= esc($comprobante->tipo_nombre . ' ' . numero_comprobante($comprobante->serie, $comprobante->numero)) ?>" readonly>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Fecha Emisión Original</label>

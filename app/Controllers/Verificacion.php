@@ -64,7 +64,7 @@ class Verificacion extends BaseController
         return $this->response->setJSON([
             'success' => true,
             'tipo' => $comprobante->tipo_nombre,
-            'serie_numero' => $comprobante->serie . '-' . $comprobante->numero,
+            'serie_numero' => numero_comprobante($comprobante->serie, $comprobante->numero),
             'fecha_emision' => $comprobante->fecha_emision,
             'total' => $comprobante->total,
             'moneda' => $comprobante->moneda,

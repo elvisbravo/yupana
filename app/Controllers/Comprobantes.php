@@ -144,7 +144,7 @@ class Comprobantes extends BaseController
                 . ($r->sunat_mensaje ? ' title="' . esc($r->sunat_mensaje, 'attr') . '"' : '') . '>' . ucfirst($r->estado_sunat) . '</span>';
 
             $data[] = [
-                $r->serie . '-' . $r->numero,
+                numero_comprobante($r->serie, $r->numero),
                 esc($r->tipo_nombre),
                 $r->fecha_emision,
                 $r->periodo,
@@ -410,7 +410,7 @@ class Comprobantes extends BaseController
             'success' => true,
             'message' => 'Comprobante creado correctamente.',
             'id' => $comprobanteId,
-            'comprobante' => $guardado->serie . '-' . $guardado->numero,
+            'comprobante' => numero_comprobante($guardado->serie, $guardado->numero),
             'total' => $guardado->total,
             'moneda' => $guardado->moneda,
             'ambiente' => $tipoEnvio,

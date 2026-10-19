@@ -69,7 +69,7 @@ $esCron = $comprobante->origen === 'cron';
             <div class="doc-box">
                 <div class="ruc">RUC <?= esc($empresa->ruc ?? '') ?></div>
                 <div class="tipo"><?= esc($nombreTipo) ?></div>
-                <div class="numero"><?= esc($comprobante->serie . '-' . $comprobante->numero) ?></div>
+                <div class="numero"><?= esc(numero_comprobante($comprobante->serie, $comprobante->numero)) ?></div>
             </div>
         </td>
     </tr>

@@ -82,7 +82,7 @@
                 var corr = data[0];
                 document.getElementById('f_serie').value = corr.serie || '';
                 document.getElementById('serieNumeroLabel').textContent =
-                    (corr.serie || '') + '-' + String(corr.correlativo_actual || 1).padStart(8, '0');
+                    (corr.serie || '') + '-' + String(corr.correlativo_actual || 1);
             });
     });
 

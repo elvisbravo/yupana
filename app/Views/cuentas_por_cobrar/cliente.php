@@ -44,7 +44,7 @@
                 <?php endif; ?>
                 <?php foreach ($facturas as $f): $s = $simbolos[$f->moneda] ?? $f->moneda; ?>
                     <tr>
-                        <td class="fw-semibold"><?= esc($f->serie . '-' . $f->numero) ?></td>
+                        <td class="fw-semibold"><?= esc(numero_comprobante($f->serie, $f->numero)) ?></td>
                         <td><?= esc(date('d-m-Y', strtotime($f->fecha_emision))) ?></td>
                         <td><?= esc($f->periodo ?? '—') ?></td>
                         <td><?= $badgeAntiguedad($f->dias) ?></td>
@@ -81,7 +81,7 @@
                 <?php foreach ($pagos as $p): ?>
                     <tr>
                         <td><?= esc(date('d-m-Y', strtotime($p->fecha_pago))) ?></td>
-                        <td><?= esc($p->serie . '-' . $p->numero) ?></td>
+                        <td><?= esc(numero_comprobante($p->serie, $p->numero)) ?></td>
                         <td><?= esc($p->metodo_nombre) ?></td>
                         <td><?= esc($p->numero_operacion ?: '—') ?></td>
                         <td><?= esc($p->banco ?: '—') ?></td>

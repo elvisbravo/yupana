@@ -67,7 +67,7 @@ class WhatsappRecordatorios extends BaseController
                 : '<span class="badge badge-soft-secondary">' . esc($r->enviado) . '</span>';
 
             $data[] = [
-                $r->serie . '-' . $r->numero,
+                numero_comprobante($r->serie, $r->numero),
                 $r->fecha_emision,
                 esc($r->razon_social) . '<br><small class="text-muted">' . esc($r->ruc ?? '—') . '</small>',
                 esc($r->telefono ?: '—'),

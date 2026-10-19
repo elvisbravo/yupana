@@ -42,7 +42,7 @@ class ReporteVentas extends BaseController
             $estadoBadge = '<span class="badge ' . ($badges[$r->estado_sunat] ?? 'badge-soft-secondary') . '">' . ucfirst($r->estado_sunat) . '</span>';
 
             $data[] = [
-                $r->serie . '-' . $r->numero,
+                numero_comprobante($r->serie, $r->numero),
                 esc($r->tipo_nombre),
                 $r->fecha_emision,
                 esc($r->razon_social ?? '—'),
