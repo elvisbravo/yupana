@@ -225,7 +225,7 @@ class Comprobantes extends BaseController
             'cliente_id' => 'required|integer',
             'fecha_emision' => 'required|valid_date[Y-m-d]',
             'moneda' => 'permit_empty|in_list[PEN,USD]',
-            'tasa_igv' => 'permit_empty|in_list[0,10.5,15,18]',
+            'tasa_igv' => 'permit_empty|in_list[0,18]',
         ];
         if (!$this->validate($rules)) {
             return $this->response->setJSON(['success' => false, 'errors' => $this->validator->getErrors()]);

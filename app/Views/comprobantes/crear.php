@@ -150,7 +150,6 @@
                         <select class="form-select form-select-sm mb-3" name="tasa_igv" id="f_tipo_igv">
                             <option value="0">Exonerado (0%)</option>
                             <option value="18">Gravado (18%)</option>
-                            <option value="10.5">Gravado (10.5% restaurantes y hoteles, 2026)</option>
                         </select>
 
                         <div class="d-flex justify-content-between text-muted py-1">
@@ -240,5 +239,5 @@
     <script>
         var CLIENTES = <?= json_encode($clientes) ?>;
     </script>
-    <script src="<?= base_url() ?>js/comprobantes_crear.js?v=2.3"></script>
+    <script src="<?= base_url() ?>js/comprobantes_crear.js?v=2.4"></script>
 <?= $this->endSection() ?>
