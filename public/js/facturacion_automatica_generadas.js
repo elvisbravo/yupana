@@ -51,12 +51,15 @@
                 });
         },
         responsive: true,
-        order: [[2, 'desc']],
+        order: [[1, 'desc']],
         pageLength: 25,
         lengthMenu: [10, 25, 50, 100],
         dom: "<'d-md-flex justify-content-between align-items-center my-2'lf>rt<'d-md-flex justify-content-between align-items-center mt-2'ip>",
         columns: [
-            { data: 0 }, { data: 1 },
+            { data: 0, render: function (data, type, row) {
+                if (type !== 'display') return data;
+                return data + '<br><small class="text-muted" style="font-size: 0.85em;">' + (row[1] || '') + '</small>';
+            } },
             { data: 2, render: function (data, type, row) {
                 if (type !== 'display' || !data) return data;
                 var p = data.split('-');
@@ -78,8 +81,8 @@
             { data: 14, orderable: false, className: 'text-end' },
         ],
         columnDefs: [
-            { responsivePriority: 1, targets: [0, 5] },
-            { responsivePriority: 2, targets: [4] },
+            { responsivePriority: 1, targets: [0, 4] },
+            { responsivePriority: 2, targets: [3] },
         ],
         language: {
             paginate: { first: '<i class="ti ti-chevrons-left"></i>', previous: '<i class="ti ti-chevron-left"></i>', next: '<i class="ti ti-chevron-right"></i>', last: '<i class="ti ti-chevrons-right"></i>' },
