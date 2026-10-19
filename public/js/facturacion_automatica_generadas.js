@@ -58,13 +58,13 @@
         columns: [
             { data: 0, render: function (data, type, row) {
                 if (type !== 'display') return data;
-                return data + '<br><small class="text-muted" style="font-size: 0.85em;">' + (row[1] || '') + '</small>';
+                return data + '<br><small class="text-body" style="font-size: 0.95em;">' + (row[1] || '') + '</small>';
             } },
             { data: 2, render: function (data, type, row) {
                 if (type !== 'display' || !data) return data;
                 var p = data.split('-');
                 var fecha = p.length === 3 ? (p[2] + '-' + p[1] + '-' + p[0]) : data;
-                return row[16] ? fecha + '<br><small class="text-muted">' + row[16] + '</small>' : fecha;
+                return row[16] ? fecha + '<br><small class="text-body" style="font-size: 0.95em;">' + row[16] + '</small>' : fecha;
             } },
             { data: 3, render: function (data, type, row) {
                 if (type !== 'display' || !data) return data;
