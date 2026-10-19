@@ -1,7 +1,6 @@
 (function () {
     'use strict';
 
-    var incluirAlDia = document.getElementById('incluirAlDia');
     var totalEl = document.getElementById('totalPorCobrar');
     var SIMBOLOS_MONEDA = { PEN: 'S/', USD: '$' };
 
@@ -19,9 +18,7 @@
 
     var tabla = new DataTable('#tablaCuentas', {
         ajax: function (data, cb) {
-            var params = new URLSearchParams();
-            if (incluirAlDia.checked) params.set('incluir_al_dia', '1');
-            fetch('/cobros/cuentas/listar?' + params.toString())
+            fetch('/cobros/cuentas/listar')
                 .then(function (r) { return r.json(); })
                 .then(function (res) { actualizarTotal(res.data); cb(res); })
                 .catch(function () { actualizarTotal([]); cb({ data: [] }); });
@@ -49,9 +46,8 @@
             paginate: { first: '<i class="ti ti-chevrons-left"></i>', previous: '<i class="ti ti-chevron-left"></i>', next: '<i class="ti ti-chevron-right"></i>', last: '<i class="ti ti-chevrons-right"></i>' },
             search: 'Buscar:', info: 'Mostrando _START_ a _END_ de _TOTAL_ registros', infoEmpty: 'Mostrando 0 registros',
             infoFiltered: '(filtrado de _MAX_ registros totales)', lengthMenu: 'Mostrar _MENU_ registros',
-            emptyTable: 'No hay cuentas pendientes de cobro', zeroRecords: 'No se encontraron registros'
+            emptyTable: 'No hay clientes registrados', zeroRecords: 'No se encontraron registros'
         }
     });
 
-    incluirAlDia.addEventListener('change', function () { tabla.ajax.reload(); });
 })();

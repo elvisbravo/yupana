@@ -17,7 +17,6 @@ class CuentasPorCobrar extends BaseController
     {
         $db = \Config\Database::connect();
         $ambiente = $this->ambiente();
-        $incluirAlDia = $this->request->getGet('incluir_al_dia') === '1';
 
         $sql = "
             SELECT cl.id, cl.ruc, cl.razon_social, c.moneda,
@@ -43,12 +42,18 @@ class CuentasPorCobrar extends BaseController
         $params = [$ambiente];
         $sql .= ' AND c.tipo_envio_sunat = ?';
         $sql .= ' GROUP BY cl.id, cl.ruc, cl.razon_social, c.moneda';
-        if (!$incluirAlDia) {
-            $sql .= ' HAVING saldo > 0.005';
-        }
         $sql .= ' ORDER BY saldo DESC, cl.razon_social';
 
         $rows = $db->query($sql, $params)->getResult();
+
+        // Clientes activos sin facturas en este ambiente: se muestran sin deuda.
+        $conFacturas = array_unique(array_map(fn ($r) => (int) $r->id, $rows));
+        $sinFacturas = $db->query("
+            SELECT cl.id, cl.ruc, cl.razon_social
+            FROM clientes cl
+            WHERE cl.estado = 'activo'" . ($conFacturas ? ' AND cl.id NOT IN (' . implode(',', $conFacturas) . ')' : '') . "
+            ORDER BY cl.razon_social
+        ")->getResult();
 
         $data = [];
         foreach ($rows as $r) {
@@ -64,6 +69,22 @@ class CuentasPorCobrar extends BaseController
                 $r->moneda,
                 $this->badgeAntiguedad($dias),
                 $r->ultimo_pago ?: '—',
+                '<a class="btn btn-sm btn-soft-primary" href="' . base_url('cobros/cuentas/cliente/' . $r->id) . '">Ver cuenta</a>',
+            ];
+        }
+
+        foreach ($sinFacturas as $r) {
+            $data[] = [
+                esc($r->razon_social),
+                $r->ruc ?? '—',
+                '—',
+                0,
+                '0.00',
+                '0.00',
+                '0.00',
+                'PEN',
+                '<span class="badge badge-soft-secondary">Sin deuda</span>',
+                '—',
                 '<a class="btn btn-sm btn-soft-primary" href="' . base_url('cobros/cuentas/cliente/' . $r->id) . '">Ver cuenta</a>',
             ];
         }
