@@ -10,7 +10,7 @@
     <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
             <h4 class="fw-bold">Servicios / Ventas</h4>
-            <p class="text-muted mb-0">Listado unificado de todos los comprobantes emitidos</p>
+            <p class="text-muted mb-0">Listado unificado de los comprobantes emitidos <span class="badge <?= $ambiente === 'produccion' ? 'badge-soft-danger' : 'badge-soft-warning' ?> ms-1">Ambiente: <?= $ambiente === 'produccion' ? 'producción' : 'prueba' ?></span></p>
         </div>
         <div class="d-flex gap-2 align-items-end flex-wrap">
             <div>
@@ -76,5 +76,5 @@
     <script src="<?= base_url() ?>assets/plugins/datatables/dataTables.bootstrap5.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/dataTables.responsive.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/responsive.bootstrap5.min.js"></script>
-    <script src="<?= base_url() ?>js/comprobantes_ventas.js?v=1.1"></script>
+    <script src="<?= base_url() ?>js/comprobantes_ventas.js?v=1.2"></script>
 <?= $this->endSection() ?>

@@ -13,8 +13,11 @@ class Comprobantes extends BaseController
     {
         $db = \Config\Database::connect();
         $data['tipos'] = $db->query("SELECT id, nombre, abreviatura FROM tipos_comprobante WHERE activo = 1 ORDER BY id")->getResult();
-        $data['anios'] = $db->query("SELECT DISTINCT YEAR(fecha_emision) as anio FROM comprobantes_emitidos ORDER BY anio DESC")->getResult();
-        $data['periodos'] = $db->query("SELECT DISTINCT periodo FROM comprobantes_emitidos WHERE periodo IS NOT NULL ORDER BY periodo DESC")->getResult();
+        // Solo los comprobantes del ambiente (prueba/produccion) de la sede configurada.
+        $ambiente = $this->ambienteSunat();
+        $data['ambiente'] = $ambiente;
+        $data['anios'] = $db->query("SELECT DISTINCT YEAR(fecha_emision) as anio FROM comprobantes_emitidos WHERE tipo_envio_sunat = ? ORDER BY anio DESC", [$ambiente])->getResult();
+        $data['periodos'] = $db->query("SELECT DISTINCT periodo FROM comprobantes_emitidos WHERE periodo IS NOT NULL AND tipo_envio_sunat = ? ORDER BY periodo DESC", [$ambiente])->getResult();
 
         // Por defecto se muestra el período y el año actuales (hora de Lima), aunque aún no tengan comprobantes.
         $ahora = new \DateTime('now', new \DateTimeZone('America/Lima'));
@@ -36,7 +39,8 @@ class Comprobantes extends BaseController
         $periodo = $this->request->getGet('periodo');
         $anio = $this->request->getGet('anio');
         $origen = $this->request->getGet('origen');
-        $tipoEnvio = $this->request->getGet('tipo_envio');
+        // Sin indicar ambiente, se usa el de la sede configurada.
+        $tipoEnvio = $this->request->getGet('tipo_envio') ?: $this->ambienteSunat();
 
         $sql = "
             SELECT c.*, tc.nombre as tipo_nombre, tc.abreviatura, tc.codigo as tipo_codigo, cl.razon_social, cl.ruc,
