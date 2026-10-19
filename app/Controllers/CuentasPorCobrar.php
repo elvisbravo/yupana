@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Controllers;
+
+class CuentasPorCobrar extends BaseController
+{
+    // Facturas, boletas y notas de débito generan deuda; las notas de crédito no.
+    private const TIPOS_COBRABLES = "'01','03','08'";
+    private const ESTADOS_EXCLUIDOS = "'anulado','baja','rechazado'";
+
+    public function index()
+    {
+        return view('cuentas_por_cobrar/index');
+    }
+
+    public function listar()
+    {
+        $db = \Config\Database::connect();
+        $ambiente = $this->ambiente();
+        $incluirAlDia = $this->request->getGet('incluir_al_dia') === '1';
+
+        $sql = "
+            SELECT cl.id, cl.ruc, cl.razon_social, c.moneda,
+                   SUM(c.total - COALESCE(p.pagado, 0) > 0.005) AS facturas_pendientes,
+                   SUM(c.total) AS facturado,
+                   SUM(COALESCE(p.pagado, 0)) AS pagado,
+                   SUM(c.total - COALESCE(p.pagado, 0)) AS saldo,
+                   MIN(CASE WHEN c.total - COALESCE(p.pagado, 0) > 0.005 THEN c.fecha_emision END) AS mas_antigua,
+                   (SELECT MAX(pg.fecha_pago) FROM pagos pg
+                      JOIN comprobantes_emitidos ce ON ce.id = pg.comprobante_id
+                     WHERE pg.activo = 1 AND ce.cliente_id = cl.id) AS ultimo_pago
+            FROM comprobantes_emitidos c
+            JOIN tipos_comprobante tc ON tc.id = c.tipo_comprobante_id AND tc.codigo IN (" . self::TIPOS_COBRABLES . ")
+            JOIN clientes cl ON cl.id = c.cliente_id
+            LEFT JOIN (
+                SELECT comprobante_id, SUM(monto) AS pagado
+                FROM pagos WHERE activo = 1 AND comprobante_id IS NOT NULL
+                GROUP BY comprobante_id
+            ) p ON p.comprobante_id = c.id
+            WHERE c.estado_sunat NOT IN (" . self::ESTADOS_EXCLUIDOS . ")
+        ";
+        $params = [];
+        if ($ambiente !== 'todos') {
+            $sql .= ' AND c.tipo_envio_sunat = ?';
+            $params[] = $ambiente;
+        }
+        $sql .= ' GROUP BY cl.id, cl.ruc, cl.razon_social, c.moneda';
+        if (!$incluirAlDia) {
+            $sql .= ' HAVING saldo > 0.005';
+        }
+        $sql .= ' ORDER BY saldo DESC, cl.razon_social';
+
+        $rows = $db->query($sql, $params)->getResult();
+
+        $data = [];
+        foreach ($rows as $r) {
+            $dias = $r->mas_antigua ? (int) floor((time() - strtotime($r->mas_antigua)) / 86400) : null;
+            $data[] = [
+                esc($r->razon_social),
+                $r->ruc ?? '—',
+                (int) $r->facturas_pendientes,
+                number_format($r->facturado, 2),
+                number_format($r->pagado, 2),
+                number_format($r->saldo, 2),
+                $r->moneda,
+                $this->badgeAntiguedad($dias),
+                $r->ultimo_pago ?: '—',
+                '<a class="btn btn-sm btn-soft-primary" href="' . base_url('cobros/cuentas/cliente/' . $r->id . '?ambiente=' . $ambiente) . '">Ver cuenta</a>',
+            ];
+        }
+
+        return $this->response->setJSON(['data' => $data]);
+    }
+
+    public function cliente($clienteId)
+    {
+        $db = \Config\Database::connect();
+        $cliente = $db->table('clientes')->where('id', (int) $clienteId)->get()->getRow();
+        if (!$cliente) {
+            return redirect()->to('/cobros/cuentas');
+        }
+
+        $ambiente = $this->ambiente();
+        $filtroAmbiente = $ambiente === 'todos' ? '' : ' AND c.tipo_envio_sunat = ' . $db->escape($ambiente);
+
+        $facturas = $db->query("
+            SELECT c.id, c.serie, c.numero, c.fecha_emision, c.periodo, c.moneda, c.total, c.estado_sunat, c.estado_pago,
+                   COALESCE(p.pagado, 0) AS pagado
+            FROM comprobantes_emitidos c
+            JOIN tipos_comprobante tc ON tc.id = c.tipo_comprobante_id AND tc.codigo IN (" . self::TIPOS_COBRABLES . ")
+            LEFT JOIN (
+                SELECT comprobante_id, SUM(monto) AS pagado
+                FROM pagos WHERE activo = 1 AND comprobante_id IS NOT NULL
+                GROUP BY comprobante_id
+            ) p ON p.comprobante_id = c.id
+            WHERE c.cliente_id = ? AND c.estado_sunat NOT IN (" . self::ESTADOS_EXCLUIDOS . ")" . $filtroAmbiente . "
+            ORDER BY c.fecha_emision DESC, c.id DESC
+        ", [$cliente->id])->getResult();
+
+        $pagos = $db->query("
+            SELECT pg.fecha_pago, pg.monto, pg.moneda, pg.numero_operacion, pg.banco, mp.nombre AS metodo_nombre,
+                   c.serie, c.numero
+            FROM pagos pg
+            JOIN comprobantes_emitidos c ON c.id = pg.comprobante_id
+            JOIN metodos_pago mp ON mp.id = pg.metodo_pago_id
+            WHERE pg.activo = 1 AND c.cliente_id = ?" . $filtroAmbiente . "
+            ORDER BY pg.fecha_pago DESC, pg.id DESC
+        ", [$cliente->id])->getResult();
+
+        $resumen = [];
+        foreach ($facturas as $f) {
+            $f->saldo = round((float) $f->total - (float) $f->pagado, 2);
+            $f->dias = $f->saldo > 0.005 ? (int) floor((time() - strtotime($f->fecha_emision)) / 86400) : null;
+            $m = $f->moneda;
+            $resumen[$m] ??= ['facturado' => 0.0, 'pagado' => 0.0, 'saldo' => 0.0];
+            $resumen[$m]['facturado'] += (float) $f->total;
+            $resumen[$m]['pagado'] += (float) $f->pagado;
+            $resumen[$m]['saldo'] += $f->saldo;
+        }
+
+        return view('cuentas_por_cobrar/cliente', [
+            'cliente' => $cliente,
+            'facturas' => $facturas,
+            'pagos' => $pagos,
+            'resumen' => $resumen,
+            'ambiente' => $ambiente,
+            'metodos' => $db->table('metodos_pago')->where('activo', 1)->orderBy('nombre')->get()->getResult(),
+            'badgeAntiguedad' => fn ($dias) => $this->badgeAntiguedad($dias),
+        ]);
+    }
+
+    private function ambiente(): string
+    {
+        $ambiente = $this->request->getGet('ambiente');
+        return in_array($ambiente, ['prueba', 'todos'], true) ? $ambiente : 'produccion';
+    }
+
+    // Sin plazos de pago: la antigüedad se mide en días desde la emisión de la factura impaga más antigua.
+    private function badgeAntiguedad(?int $dias): string
+    {
+        if ($dias === null) {
+            return '<span class="badge badge-soft-success">Al día</span>';
+        }
+        $clase = $dias > 30 ? 'badge-soft-danger' : ($dias > 7 ? 'badge-soft-warning' : 'badge-soft-info');
+        return '<span class="badge ' . $clase . '">' . $dias . ' días</span>';
+    }
+}

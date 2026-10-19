@@ -67,6 +67,9 @@ $routes->get('/tarifas/vigentes', 'TarifasVigentes::index');
 $routes->get('/tarifas/vigentes/listar', 'TarifasVigentes::listar');
 
 $routes->get('/cobros', 'CobrosMensuales::index');
+$routes->get('/cobros/cuentas', 'CuentasPorCobrar::index');
+$routes->get('/cobros/cuentas/listar', 'CuentasPorCobrar::listar');
+$routes->get('/cobros/cuentas/cliente/(:num)', 'CuentasPorCobrar::cliente/$1');
 $routes->get('/cobros/deuda', 'DeudaAcumulada::index');
 $routes->get('/cobros/deuda/listar', 'DeudaAcumulada::listar');
 $routes->get('/cobros/mensuales', 'CobrosMensuales::index');
