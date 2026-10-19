@@ -66,10 +66,16 @@ class ApiFacturacion extends BaseController
         }
 
         $sede = $db->table('sedes')->where('id', $cfg->sede_id)->get()->getRow();
+        $tipoEnvio = $sede->tipo_envio ?? 'prueba';
+
+        // Opcionales (por defecto, comportamiento del cron): no enviar a SUNAT y evaluar la tarifa
+        // al fin del período (útil para facturar períodos pasados, cuando las tarifas empezaron a mitad de mes).
+        $enviarSunat = filter_var($body['enviar_sunat'] ?? true, FILTER_VALIDATE_BOOLEAN);
+        $tarifaAlFin = ($body['tarifa_vigente_al'] ?? 'inicio') === 'fin';
 
         // Clientes activos con una tarifa mensual vigente a nivel de cliente (servicio_contratado_id IS NULL)
         // para el periodo que se está facturando (no necesariamente la más reciente creada).
-        $periodoInicio = $periodo . '-01';
+        $periodoInicio = $tarifaAlFin ? date('Y-m-t', strtotime($periodo . '-01')) : $periodo . '-01';
         $clientes = $db->query("
             SELECT DISTINCT c.id, c.ruc, c.razon_social, tm.monto
             FROM clientes c
@@ -117,8 +123,9 @@ class ApiFacturacion extends BaseController
             $yaExiste = $db->query("
                 SELECT id FROM comprobantes_emitidos
                 WHERE cliente_id = ? AND periodo = ? AND origen = 'cron' AND estado_sunat != 'anulado'
+                    AND tipo_envio_sunat = ?
                 LIMIT 1
-            ", [$cliente->id, $periodo])->getRow();
+            ", [$cliente->id, $periodo, $tipoEnvio])->getRow();
             if ($yaExiste) {
                 $omitidos[] = [
                     'cliente_id' => $cliente->id,
@@ -196,7 +203,9 @@ class ApiFacturacion extends BaseController
                 'estado_pago' => 'no_pagado',
                 'origen' => 'cron',
                 'usuario_id' => null,
-                'tipo_envio_sunat' => $sede->tipo_envio ?? 'prueba',
+                'tipo_envio_sunat' => $tipoEnvio,
+                // Los comprobantes de prueba no deben llegar a clientes reales por WhatsApp.
+                'enviado_whatsapp' => $tipoEnvio === 'produccion' ? 'NO' : 'PRUEBA',
             ]);
 
             $comprobanteId = $db->insertID();
@@ -212,7 +221,9 @@ class ApiFacturacion extends BaseController
                 continue;
             }
 
-            $envio = (new \App\Libraries\SunatClient())->enviar($comprobanteId);
+            $envio = $enviarSunat
+                ? (new \App\Libraries\SunatClient())->enviar($comprobanteId)
+                : ['estado_sunat' => 'pendiente', 'mensaje' => 'Envío a SUNAT omitido (enviar_sunat=false).'];
             (new \App\Libraries\ComprobantePdf())->generar($comprobanteId);
 
             $generados[] = [
