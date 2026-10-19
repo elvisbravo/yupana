@@ -7,7 +7,7 @@
 <div class="row mb-4">
     <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
-            <a href="<?= base_url('cobros/cuentas?ambiente=' . $ambiente) ?>" class="text-muted fs-xxs">&larr; Cuentas por cobrar</a>
+            <a href="<?= base_url('cobros/cuentas') ?>" class="text-muted fs-xxs">&larr; Cuentas por cobrar</a>
             <h4 class="fw-bold mb-0"><?= esc($cliente->razon_social) ?></h4>
             <p class="text-muted mb-0">RUC <?= esc($cliente->ruc ?? '—') ?><?= !empty($cliente->telefono) ? ' · Tel. ' . esc($cliente->telefono) : '' ?> · Ambiente: <?= esc($ambiente) ?></p>
         </div>

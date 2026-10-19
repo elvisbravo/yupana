@@ -40,11 +40,8 @@ class CuentasPorCobrar extends BaseController
             ) p ON p.comprobante_id = c.id
             WHERE c.estado_sunat NOT IN (" . self::ESTADOS_EXCLUIDOS . ")
         ";
-        $params = [];
-        if ($ambiente !== 'todos') {
-            $sql .= ' AND c.tipo_envio_sunat = ?';
-            $params[] = $ambiente;
-        }
+        $params = [$ambiente];
+        $sql .= ' AND c.tipo_envio_sunat = ?';
         $sql .= ' GROUP BY cl.id, cl.ruc, cl.razon_social, c.moneda';
         if (!$incluirAlDia) {
             $sql .= ' HAVING saldo > 0.005';
@@ -67,7 +64,7 @@ class CuentasPorCobrar extends BaseController
                 $r->moneda,
                 $this->badgeAntiguedad($dias),
                 $r->ultimo_pago ?: '—',
-                '<a class="btn btn-sm btn-soft-primary" href="' . base_url('cobros/cuentas/cliente/' . $r->id . '?ambiente=' . $ambiente) . '">Ver cuenta</a>',
+                '<a class="btn btn-sm btn-soft-primary" href="' . base_url('cobros/cuentas/cliente/' . $r->id) . '">Ver cuenta</a>',
             ];
         }
 
@@ -83,7 +80,7 @@ class CuentasPorCobrar extends BaseController
         }
 
         $ambiente = $this->ambiente();
-        $filtroAmbiente = $ambiente === 'todos' ? '' : ' AND c.tipo_envio_sunat = ' . $db->escape($ambiente);
+        $filtroAmbiente = ' AND c.tipo_envio_sunat = ' . $db->escape($ambiente);
 
         $facturas = $db->query("
             SELECT c.id, c.serie, c.numero, c.fecha_emision, c.periodo, c.moneda, c.total, c.estado_sunat, c.estado_pago,
@@ -150,10 +147,18 @@ class CuentasPorCobrar extends BaseController
         return esc(implode(', ', $etiquetas));
     }
 
+    // El ambiente (prueba/produccion) lo define el tipo de envío de la sede configurada en facturación automática.
     private function ambiente(): string
     {
-        $ambiente = $this->request->getGet('ambiente');
-        return in_array($ambiente, ['prueba', 'todos'], true) ? $ambiente : 'produccion';
+        $db = \Config\Database::connect();
+        $sede = $db->query('
+            SELECT s.tipo_envio
+            FROM configuracion_facturacion_automatica cfg
+            JOIN sedes s ON s.id = cfg.sede_id
+            WHERE cfg.id = 1
+        ')->getRow();
+
+        return $sede->tipo_envio ?? 'prueba';
     }
 
     // Sin plazos de pago: la antigüedad se mide en días desde la emisión de la factura impaga más antigua.

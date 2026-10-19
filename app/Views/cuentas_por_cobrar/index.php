@@ -17,14 +17,6 @@
                 <label class="form-label mb-0 fs-xxs">Total por cobrar</label>
                 <p class="fw-bold fs-4 mb-0 text-danger" id="totalPorCobrar">—</p>
             </div>
-            <div>
-                <label class="form-label mb-0 fs-xxs">Ambiente</label>
-                <select class="form-select form-select-sm" id="filtroAmbiente" style="width:140px;">
-                    <option value="produccion">Producción</option>
-                    <option value="prueba">Prueba</option>
-                    <option value="todos">Todos</option>
-                </select>
-            </div>
             <div class="form-check mb-1">
                 <input class="form-check-input" type="checkbox" id="incluirAlDia">
                 <label class="form-check-label fs-xxs" for="incluirAlDia">Incluir clientes al día</label>
@@ -66,5 +58,5 @@
     <script src="<?= base_url() ?>assets/plugins/datatables/dataTables.bootstrap5.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/dataTables.responsive.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/responsive.bootstrap5.min.js"></script>
-    <script src="<?= base_url() ?>js/cuentas_por_cobrar.js?v=1.1"></script>
+    <script src="<?= base_url() ?>js/cuentas_por_cobrar.js?v=1.2"></script>
 <?= $this->endSection() ?>

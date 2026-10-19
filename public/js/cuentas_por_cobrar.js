@@ -1,7 +1,6 @@
 (function () {
     'use strict';
 
-    var filtroAmbiente = document.getElementById('filtroAmbiente');
     var incluirAlDia = document.getElementById('incluirAlDia');
     var totalEl = document.getElementById('totalPorCobrar');
     var SIMBOLOS_MONEDA = { PEN: 'S/', USD: '$' };
@@ -20,7 +19,7 @@
 
     var tabla = new DataTable('#tablaCuentas', {
         ajax: function (data, cb) {
-            var params = new URLSearchParams({ ambiente: filtroAmbiente.value });
+            var params = new URLSearchParams();
             if (incluirAlDia.checked) params.set('incluir_al_dia', '1');
             fetch('/cobros/cuentas/listar?' + params.toString())
                 .then(function (r) { return r.json(); })
@@ -54,6 +53,5 @@
         }
     });
 
-    filtroAmbiente.addEventListener('change', function () { tabla.ajax.reload(); });
     incluirAlDia.addEventListener('change', function () { tabla.ajax.reload(); });
 })();
