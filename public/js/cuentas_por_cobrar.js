@@ -24,7 +24,7 @@
                 .catch(function () { actualizarTotal([]); cb({ data: [] }); });
         },
         responsive: true,
-        order: [[6, 'desc']],
+        order: [], // el servidor ya entrega el orden: último dígito del RUC (0 al 9)
         pageLength: 25,
         lengthMenu: [10, 25, 50, 100],
         dom: "<'d-md-flex justify-content-between align-items-center my-2'lf>rt<'d-md-flex justify-content-between align-items-center mt-2'ip>",

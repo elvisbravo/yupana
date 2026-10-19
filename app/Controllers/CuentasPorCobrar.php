@@ -89,6 +89,14 @@ class CuentasPorCobrar extends BaseController
             ];
         }
 
+        // Orden de trabajo: por último dígito del RUC (0 al 9), luego por razón social; sin RUC al final.
+        $digito = static function (array $fila): int {
+            $ruc = (string) $fila[1];
+            $ultimo = substr($ruc, -1);
+            return ctype_digit($ultimo) ? (int) $ultimo : 10;
+        };
+        usort($data, static fn ($a, $b) => $digito($a) <=> $digito($b) ?: strcasecmp($a[0], $b[0]));
+
         return $this->response->setJSON(['data' => $data]);
     }
 
