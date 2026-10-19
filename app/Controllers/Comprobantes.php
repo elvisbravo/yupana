@@ -104,7 +104,7 @@ class Comprobantes extends BaseController
                 . '<i data-lucide="ban" class="me-2" style="width:14px;height:14px;"></i>Anular comprobante</a></li>';
             $acciones .= '</ul></div>';
 
-            // Presentación compacta (Facturas generadas): iconos de archivos, botón principal y menú ⋮.
+            // Presentación compacta (Facturas generadas): iconos de archivos y menú ⋮ (con Cobrar).
             $cuadro = 'width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:16px;';
             $archivoIcono = static function (?string $url, string $color, string $icono, string $titulo, bool $descarga) use ($cuadro): string {
                 if (empty($url)) {
@@ -120,17 +120,11 @@ class Comprobantes extends BaseController
                 . $archivoIcono($r->cdr_url, 'success', 'ti-certificate', 'Descargar CDR', true)
                 . '</div>';
 
-            if ($anulado) {
-                $principal = '<span class="btn btn-sm btn-soft-secondary disabled" style="opacity:1;">Anulado</span>';
-            } elseif ($saldo > 0.005) {
-                $principal = '<button type="button" class="btn btn-sm btn-soft-primary registrar-pago" data-id="' . $r->id . '">'
-                    . '<i class="ti ti-cash me-1" style="font-size:16px;vertical-align:-3px;"></i>Cobrar</button>';
-            } else {
-                $principal = '<span class="btn btn-sm btn-soft-success disabled" style="opacity:1;">'
-                    . '<i class="ti ti-check me-1" style="font-size:16px;vertical-align:-3px;"></i>Pagado</span>';
+            $menu = '';
+            if (!$anulado && $saldo > 0.005) {
+                $menu .= '<li><a class="dropdown-item registrar-pago" href="#" data-id="' . $r->id . '"><i class="ti ti-cash me-2"></i>Cobrar</a></li>';
             }
-
-            $menu = '<li><a class="dropdown-item ver-pagos" href="#" data-id="' . $r->id . '"><i class="ti ti-receipt me-2"></i>Ver pagos</a></li>';
+            $menu .= '<li><a class="dropdown-item ver-pagos" href="#" data-id="' . $r->id . '"><i class="ti ti-receipt me-2"></i>Ver pagos</a></li>';
             if (in_array($r->estado_sunat, ['pendiente', 'rechazado'], true) && in_array($r->tipo_codigo, $tiposSoportados, true)) {
                 $titulo = $r->sunat_mensaje ? esc($r->sunat_mensaje, 'attr') : 'Enviar a SUNAT';
                 $menu .= '<li><a class="dropdown-item enviar-sunat" href="#" data-id="' . $r->id . '" title="' . $titulo . '"><i class="ti ti-send me-2"></i>Enviar a SUNAT</a></li>';
@@ -142,7 +136,7 @@ class Comprobantes extends BaseController
             }
             $menu .= '<li><a class="dropdown-item disabled" href="#" aria-disabled="true" tabindex="-1" title="Próximamente"><i class="ti ti-ban me-2"></i>Anular comprobante</a></li>';
 
-            $accionesCompactas = '<div class="d-flex align-items-center justify-content-end gap-1">' . $principal
+            $accionesCompactas = '<div class="d-flex align-items-center justify-content-end">'
                 . '<div class="dropdown"><button type="button" class="btn btn-sm btn-soft-secondary drop-arrow-none" style="' . $cuadro . '" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más acciones">'
                 . '<i class="ti ti-dots-vertical"></i></button><ul class="dropdown-menu dropdown-menu-end">' . $menu . '</ul></div></div>';
 
