@@ -63,7 +63,8 @@
             { data: 2, render: function (data, type, row) {
                 if (type !== 'display' || !data) return data;
                 var p = data.split('-');
-                return p.length === 3 ? (p[2] + '-' + p[1] + '-' + p[0]) : data;
+                var fecha = p.length === 3 ? (p[2] + '-' + p[1] + '-' + p[0]) : data;
+                return row[16] ? fecha + '<br><small class="text-muted">' + row[16] + '</small>' : fecha;
             } },
             { data: 3, render: function (data, type, row) {
                 if (type !== 'display' || !data) return data;

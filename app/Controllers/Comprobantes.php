@@ -121,6 +121,7 @@ class Comprobantes extends BaseController
                 $archivos ?: '—',
                 $acciones,
                 number_format($anulado ? 0 : max($saldo, 0), 2),
+                substr((string) $r->created_at, 11, 5), // hora de emisión (HH:MM, hora de Lima)
             ];
         }
 
