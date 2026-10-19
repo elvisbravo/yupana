@@ -28,7 +28,8 @@ class Comprobantes extends BaseController
         $tipoEnvio = $this->request->getGet('tipo_envio');
 
         $sql = "
-            SELECT c.*, tc.nombre as tipo_nombre, tc.abreviatura, tc.codigo as tipo_codigo, cl.razon_social, cl.ruc
+            SELECT c.*, tc.nombre as tipo_nombre, tc.abreviatura, tc.codigo as tipo_codigo, cl.razon_social, cl.ruc,
+                   (SELECT COALESCE(SUM(p.monto), 0) FROM pagos p WHERE p.comprobante_id = c.id AND p.activo = 1) AS pagado
             FROM comprobantes_emitidos c
             JOIN tipos_comprobante tc ON tc.id = c.tipo_comprobante_id
             LEFT JOIN clientes cl ON cl.id = c.cliente_id
@@ -91,6 +92,14 @@ class Comprobantes extends BaseController
                 $acciones .= '<li><a class="dropdown-item disabled" href="#" aria-disabled="true" tabindex="-1" title="Solo disponible para facturas/boletas aceptadas">'
                     . '<i data-lucide="file-plus" class="me-2" style="width:14px;height:14px;"></i>Generar nota de crédito</a></li>';
             }
+            $saldo = round((float) $r->total - (float) $r->pagado, 2);
+            $anulado = in_array($r->estado_sunat, ['anulado', 'baja'], true);
+            if (!$anulado && $saldo > 0) {
+                $acciones .= '<li><a class="dropdown-item registrar-pago" href="#" data-id="' . $r->id . '">'
+                    . '<i data-lucide="banknote" class="me-2" style="width:14px;height:14px;"></i>Registrar pago</a></li>';
+            }
+            $acciones .= '<li><a class="dropdown-item ver-pagos" href="#" data-id="' . $r->id . '">'
+                . '<i data-lucide="receipt" class="me-2" style="width:14px;height:14px;"></i>Ver pagos</a></li>';
             $acciones .= '<li><a class="dropdown-item disabled" href="#" aria-disabled="true" tabindex="-1" title="Próximamente">'
                 . '<i data-lucide="ban" class="me-2" style="width:14px;height:14px;"></i>Anular comprobante</a></li>';
             $acciones .= '</ul></div>';
@@ -111,6 +120,7 @@ class Comprobantes extends BaseController
                 esc($r->observaciones ?? '—'),
                 $archivos ?: '—',
                 $acciones,
+                number_format($anulado ? 0 : max($saldo, 0), 2),
             ];
         }
 

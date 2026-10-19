@@ -98,6 +98,7 @@ class FacturacionAutomatica extends BaseController
         $data['periodosLabels'] = $labels;
         $data['defaultPeriodo'] = $defaultPeriodo;
         $data['tipoEnvio'] = $sede->tipo_envio ?? 'prueba';
+        $data['metodos'] = $db->table('metodos_pago')->where('activo', 1)->orderBy('nombre')->get()->getResult();
 
         return view('facturacion_automatica/generadas', $data);
     }
