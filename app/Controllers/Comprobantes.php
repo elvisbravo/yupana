@@ -219,61 +219,146 @@ class Comprobantes extends BaseController
         $data = $this->request->getPost();
 
         $rules = [
+            'sede_id' => 'required|integer',
             'tipo_comprobante_id' => 'required|integer',
             'cliente_id' => 'required|integer',
-            'serie' => 'required|max_length[4]',
-            'numero' => 'required|max_length[20]',
-            'fecha_emision' => 'required|valid_date',
-            'subtotal' => 'required|numeric',
-            'igv' => 'required|numeric',
-            'total' => 'required|numeric',
+            'fecha_emision' => 'required|valid_date[Y-m-d]',
+            'moneda' => 'permit_empty|in_list[PEN,USD]',
+            'tasa_igv' => 'permit_empty|in_list[0,10.5,15,18]',
         ];
         if (!$this->validate($rules)) {
             return $this->response->setJSON(['success' => false, 'errors' => $this->validator->getErrors()]);
         }
 
-        $sedeId = $data['sede_id'] ?? null;
-        $sede = $sedeId ? $db->table('sedes')->where('id', $sedeId)->get()->getRow() : null;
+        $fallo = fn (string $mensaje) => $this->response->setJSON(['success' => false, 'message' => $mensaje]);
 
-        $insert = [
-            'tipo_comprobante_id' => $data['tipo_comprobante_id'],
-            'cliente_id' => $data['cliente_id'],
-            'sede_id' => $sedeId,
-            'serie' => $data['serie'],
-            'numero' => $data['numero'],
+        if ($data['fecha_emision'] > date('Y-m-d')) {
+            return $fallo('La fecha de emisión no puede ser futura.');
+        }
+
+        $tipo = $db->table('tipos_comprobante')->where('id', $data['tipo_comprobante_id'])->get()->getRow();
+        if (!$tipo || !in_array($tipo->codigo, ['01', '03'], true)) {
+            return $fallo('Desde aquí solo se emiten facturas y boletas (las notas de crédito se generan desde el comprobante original).');
+        }
+
+        $cliente = $db->table('clientes')->where('id', $data['cliente_id'])->get()->getRow();
+        if (!$cliente) {
+            return $fallo('Seleccione un cliente registrado (use el botón + para agregarlo con su RUC).');
+        }
+        if ($tipo->codigo === '01' && empty($cliente->ruc)) {
+            return $fallo('La factura requiere un cliente con RUC.');
+        }
+
+        $sede = $db->table('sedes')->where('id', $data['sede_id'])->where('activo', 1)->get()->getRow();
+        if (!$sede) {
+            return $fallo('La sede seleccionada no es válida.');
+        }
+        $tipoEnvio = $sede->tipo_envio ?? 'prueba';
+
+        // Los importes los calcula el servidor a partir de los ítems; no se confía en los totales del navegador.
+        $tasa = (float) ($data['tasa_igv'] ?? 0);
+        $items = [];
+        $subtotal = $igv = 0.0;
+        foreach ((array) json_decode($data['detalle'] ?? '[]', true) as $i => $item) {
+            $descripcion = trim((string) ($item['descripcion'] ?? ''));
+            $cantidad = (float) ($item['cantidad'] ?? 0);
+            $precio = (float) ($item['precio_unitario'] ?? -1);
+            if ($descripcion === '' || $cantidad <= 0 || $precio < 0) {
+                return $fallo('Ítem ' . ($i + 1) . ': descripción, cantidad (mayor a 0) y precio son obligatorios.');
+            }
+
+            $afectacion = $tasa > 0
+                ? '10'
+                : (in_array($item['tipo_afectacion'] ?? '', ['20', '30'], true) ? $item['tipo_afectacion'] : '20');
+            $base = round($precio * $cantidad, 2);
+
+            $items[] = [
+                'codigo' => $item['codigo'] ?? 'P001',
+                'descripcion' => $descripcion,
+                'unidad' => $item['unidad'] ?? 'ZZ',
+                'cantidad' => $cantidad,
+                'precio_unitario' => $precio,
+                'tipo_afectacion' => $afectacion,
+                'total' => $base,
+            ];
+            $subtotal += $base;
+            $igv += $afectacion === '10' ? round($base * $tasa / 100, 2) : 0.0;
+        }
+        if (!$items) {
+            return $fallo('Agregue al menos un ítem al comprobante.');
+        }
+        $subtotal = round($subtotal, 2);
+        $igv = round($igv, 2);
+        $total = round($subtotal + $igv, 2);
+
+        $db->transStart();
+
+        // La serie y el número los asigna el servidor, de las series activas del ambiente de la sede.
+        $serie = trim((string) ($data['serie'] ?? ''));
+        $correlativo = $db->query("
+            SELECT * FROM correlativos
+            WHERE sede_id = ? AND tipo_comprobante_id = ? AND activo = 1 AND tipo_envio = ?" . ($serie !== '' ? ' AND serie = ?' : '') . "
+            ORDER BY serie ASC LIMIT 1 FOR UPDATE
+        ", $serie !== '' ? [$sede->id, $tipo->id, $tipoEnvio, $serie] : [$sede->id, $tipo->id, $tipoEnvio])->getRow();
+
+        if (!$correlativo) {
+            $db->transComplete();
+            return $fallo("No hay una serie activa para este tipo de comprobante en el ambiente {$tipoEnvio} de la sede.");
+        }
+
+        $numero = (int) $correlativo->correlativo_actual;
+        $db->query('UPDATE correlativos SET correlativo_actual = correlativo_actual + 1 WHERE id = ?', [$correlativo->id]);
+
+        $db->table('comprobantes_emitidos')->insert([
+            'tipo_comprobante_id' => $tipo->id,
+            'cliente_id' => $cliente->id,
+            'sede_id' => $sede->id,
+            'serie' => $correlativo->serie,
+            'numero' => str_pad((string) $numero, 8, '0', STR_PAD_LEFT),
             'fecha_emision' => $data['fecha_emision'],
             'fecha_vencimiento' => $data['fecha_emision'],
             'forma_pago' => 'CONTADO',
             'periodo' => date('Y-m', strtotime($data['fecha_emision'])),
             'moneda' => $data['moneda'] ?? 'PEN',
-            'subtotal' => $data['subtotal'],
-            'igv' => $data['igv'],
-            'total' => $data['total'],
+            'subtotal' => $subtotal,
+            'igv' => $igv,
+            'total' => $total,
             'estado_sunat' => 'pendiente',
-            'estado_pago' => $data['estado_pago'] ?? 'no_pagado',
-            'observaciones' => $data['observaciones'] ?? null,
-            'detalle' => $data['detalle'] ?? null,
-            'usuario_id' => session('usuario_id'),
-            'tipo_envio_sunat' => $sede->tipo_envio ?? 'prueba',
+            'estado_pago' => 'no_pagado',
+            'observaciones' => trim((string) ($data['observaciones'] ?? '')) ?: null,
+            'detalle' => json_encode($items),
+            'origen' => 'manual',
+            'usuario_id' => session('user_id'),
+            'tipo_envio_sunat' => $tipoEnvio,
             // Los comprobantes de prueba no deben llegar a clientes reales por WhatsApp.
-            'enviado_whatsapp' => ($sede->tipo_envio ?? 'prueba') === 'produccion' ? 'NO' : 'PRUEBA',
-        ];
-
-        if ($insert['detalle']) {
-            $items = json_decode($insert['detalle'], true);
-            $insert['detalle'] = json_encode($items);
-        }
-
-        $db->table('comprobantes_emitidos')->insert($insert);
+            'enviado_whatsapp' => $tipoEnvio === 'produccion' ? 'NO' : 'PRUEBA',
+        ]);
         $comprobanteId = $db->insertID();
 
+        $db->transComplete();
+        if ($db->transStatus() === false) {
+            return $fallo('No se pudo guardar el comprobante (posible número duplicado); revise los correlativos.');
+        }
+
         $envio = (new \App\Libraries\SunatClient())->enviar($comprobanteId);
-        (new \App\Libraries\ComprobantePdf())->generar($comprobanteId);
+        try {
+            (new \App\Libraries\ComprobantePdf())->generar($comprobanteId);
+        } catch (\Throwable $e) {
+            log_message('error', 'No se pudo generar el PDF del comprobante ' . $comprobanteId . ': ' . $e->getMessage());
+        }
+
+        $guardado = $db->table('comprobantes_emitidos')->where('id', $comprobanteId)->get()->getRow();
 
         return $this->response->setJSON([
             'success' => true,
             'message' => 'Comprobante creado correctamente.',
+            'id' => $comprobanteId,
+            'comprobante' => $guardado->serie . '-' . $guardado->numero,
+            'total' => $guardado->total,
+            'moneda' => $guardado->moneda,
+            'ambiente' => $tipoEnvio,
             'sunat' => $envio,
+            'pdf_url' => $guardado->pdf_url ? base_url($guardado->pdf_url) : null,
         ]);
     }
 
@@ -306,6 +391,9 @@ class Comprobantes extends BaseController
         if (empty($data['ruc']) || empty($data['razon_social'])) {
             return $this->response->setJSON(['success' => false, 'message' => 'RUC y Razón Social son requeridos.']);
         }
+        if (!preg_match('/^\d{11}$/', $data['ruc'])) {
+            return $this->response->setJSON(['success' => false, 'message' => 'El RUC debe tener 11 dígitos numéricos.']);
+        }
 
         $existe = $db->table('clientes')->where('ruc', $data['ruc'])->get()->getRow();
         if ($existe) {
@@ -318,10 +406,13 @@ class Comprobantes extends BaseController
         $insert = [
             'ruc' => $data['ruc'],
             'razon_social' => $data['razon_social'],
-            'email' => $data['email'] ?? null,
+            'email' => ($data['email'] ?? '') ?: null,
+            // Datos que trae la consulta de RUC (padrón de SUNAT), si se usó.
+            'direccion' => trim((string) ($data['direccion'] ?? '')) ?: null,
+            'ubigeo_id' => !empty($data['ubigeo_id']) && $db->table('ubigeos')->where('id', $data['ubigeo_id'])->countAllResults() ? (int) $data['ubigeo_id'] : null,
             'fecha_alta' => date('Y-m-d'),
             'estado' => 'activo',
-            'usuario_registro_id' => session('usuario_id'),
+            'usuario_registro_id' => session('user_id'),
         ];
 
         $db->table('clientes')->insert($insert);
@@ -481,7 +572,7 @@ class Comprobantes extends BaseController
             'estado_sunat' => 'pendiente',
             'estado_pago' => 'no_pagado',
             'origen' => 'manual',
-            'usuario_id' => session('usuario_id'),
+            'usuario_id' => session('user_id'),
             'tipo_envio_sunat' => $tipoEnvio,
             'enviado_whatsapp' => $tipoEnvio === 'produccion' ? 'NO' : 'PRUEBA',
         ]);

@@ -252,7 +252,7 @@ class Clientes extends BaseController
             ]);
         }
 
-        $model->update($id, ['estado' => 'inactivo', 'usuario_id_eliminado' => session('usuario_id')]);
+        $model->update($id, ['estado' => 'inactivo', 'usuario_id_eliminado' => session('user_id')]);
 
         return $this->response->setJSON([
             'success' => true,

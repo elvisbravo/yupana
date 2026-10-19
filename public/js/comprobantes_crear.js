@@ -18,17 +18,20 @@
 
         document.getElementById('f_serie').value = '';
         document.getElementById('f_numero').value = '';
+        document.getElementById('serieNumeroLabel').textContent = '—';
 
         if (!sedeId) {
             fTipo.disabled = true;
             fTipo.innerHTML = '<option value="">Primero seleccione sede</option>';
             document.getElementById('f_tipo_envio_hidden').value = '';
+            mostrarAmbiente('');
             return;
         }
 
         var opt = sedeSelect.options[sedeSelect.selectedIndex];
         var envio = opt.getAttribute('data-envio') || 'prueba';
         document.getElementById('f_tipo_envio_hidden').value = envio;
+        mostrarAmbiente(envio);
 
         fTipo.disabled = true;
         fTipo.innerHTML = '<option value="">Cargando...</option>';
@@ -65,21 +68,32 @@
         var sedeId = document.getElementById('f_sede').value;
         document.getElementById('f_serie').value = '';
         document.getElementById('f_numero').value = '';
+        document.getElementById('serieNumeroLabel').textContent = '—';
         if (!tipoId || !sedeId) return;
 
         fetch('/comprobantes/obtener-correlativo?sede_id=' + sedeId + '&tipo_comprobante_id=' + tipoId)
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 if (data.length === 0) {
-                    document.getElementById('f_serie').value = 'SIN CORRELATIVO';
+                    document.getElementById('serieNumeroLabel').textContent = 'sin serie activa en este ambiente';
                     return;
                 }
-                // Use the first correlativo (or could add a series dropdown)
+                // El servidor asigna el número al guardar; aquí solo se muestra cuál será.
                 var corr = data[0];
                 document.getElementById('f_serie').value = corr.serie || '';
-                document.getElementById('f_numero').value = corr.correlativo_actual || 1;
+                document.getElementById('serieNumeroLabel').textContent =
+                    (corr.serie || '') + '-' + String(corr.correlativo_actual || 1).padStart(8, '0');
             });
     });
+
+    // Aviso del ambiente de la sede: en prueba nada tiene validez tributaria.
+    function mostrarAmbiente(envio) {
+        var box = document.getElementById('ambienteBanner');
+        if (!envio) { box.innerHTML = ''; return; }
+        box.innerHTML = envio === 'produccion'
+            ? '<div class="alert alert-danger py-2 mb-0"><strong>Ambiente: PRODUCCIÓN.</strong> El comprobante se enviará a SUNAT y tendrá validez tributaria.</div>'
+            : '<div class="alert alert-warning py-2 mb-0"><strong>Ambiente: PRUEBA.</strong> El comprobante se envía a la SUNAT beta y no tiene validez tributaria.</div>';
+    }
 
     // Client search with dropdown
     var clienteTexto = document.getElementById('f_cliente_text');
@@ -117,7 +131,9 @@
             clienteDropdown.style.display = 'block';
         } else {
             clienteDropdown.style.display = 'none';
-            clienteInfo.textContent = 'Cliente externo (no registrado)';
+            clienteInfo.textContent = /^\d{11}$/.test(val)
+                ? 'RUC no registrado: use el botón + para consultarlo en SUNAT y agregarlo'
+                : 'Cliente no registrado: use el botón + para agregarlo con su RUC';
         }
     });
 
@@ -180,10 +196,72 @@
     var btnGuardarCliente = document.getElementById('btnGuardarCliente');
     var spinnerCliente = btnGuardarCliente.querySelector('.spinner-border');
 
+    var inputRuc = document.getElementById('n_ruc');
+    var btnConsultarRuc = document.getElementById('btnConsultarRuc');
+    var rucEstado = document.getElementById('rucEstado');
+
     nuevoClienteBtn.addEventListener('click', function () {
         document.getElementById('clienteAlert').innerHTML = '';
+        rucEstado.innerHTML = '';
         nuevoClienteForm.reset();
+        document.getElementById('n_direccion').value = '';
+        document.getElementById('n_ubigeo_id').value = '';
         nuevoClienteModal.show();
+
+        // Si ya escribió un RUC de 11 dígitos en el buscador, se consulta de una vez.
+        var escrito = clienteTexto.value.trim();
+        if (/^\d{11}$/.test(escrito)) {
+            inputRuc.value = escrito;
+            consultarRuc();
+        }
+    });
+
+    function rucMensaje(texto, tipo) {
+        rucEstado.innerHTML = '';
+        var div = document.createElement('div');
+        div.className = 'alert alert-' + tipo + ' py-1 px-2 mb-0 fs-xxs';
+        div.textContent = texto;
+        rucEstado.appendChild(div);
+    }
+
+    // Consulta el RUC en el padrón de SUNAT (a través de la API de facturación) y completa los datos.
+    function consultarRuc() {
+        var ruc = inputRuc.value.trim();
+        if (!/^\d{11}$/.test(ruc)) {
+            rucMensaje('Ingrese un RUC de 11 dígitos.', 'warning');
+            return;
+        }
+
+        btnConsultarRuc.disabled = true;
+        rucMensaje('Consultando en SUNAT…', 'info');
+
+        fetch('/consultas/api/ruc/' + ruc)
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!(res.encontrado && res.data)) {
+                    rucMensaje(res.mensaje || 'No se encontró el RUC.', 'danger');
+                    return;
+                }
+                var d = res.data;
+                document.getElementById('n_razon_social').value = d.razon_social || '';
+                document.getElementById('n_direccion').value = d.direccion || '';
+                document.getElementById('n_ubigeo_id').value = res.ubigeo_id || '';
+
+                var activo = d.estado === 'ACTIVO' && d.condicion === 'HABIDO';
+                rucMensaje(
+                    'Encontrado: ' + (d.estado || '—') + ' / ' + (d.condicion || '—') +
+                    (d.direccion ? ' — ' + d.direccion : '') +
+                    (activo ? '' : '. Revise el estado del contribuyente antes de emitirle comprobantes.'),
+                    activo ? 'success' : 'warning'
+                );
+            })
+            .catch(function () { rucMensaje('No se pudo consultar el RUC. Intente de nuevo o ingrese los datos a mano.', 'danger'); })
+            .finally(function () { btnConsultarRuc.disabled = false; });
+    }
+
+    btnConsultarRuc.addEventListener('click', consultarRuc);
+    inputRuc.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); consultarRuc(); }
     });
 
     nuevoClienteForm.addEventListener('submit', function (e) {
@@ -313,8 +391,8 @@
             .then(function (r) { return r.json(); })
             .then(function (res) {
                 if (res.success) {
-                    mostrarAlerta('Comprobante creado correctamente.', 'success');
                     limpiarForm();
+                    mostrarResultado(res);
                 } else {
                     var msg = res.message || 'Error al guardar.';
                     if (res.errors) msg = Object.values(res.errors).join('<br>');
@@ -364,6 +442,52 @@
     function mostrarAlerta(msg, tipo) {
         alertBox.innerHTML = '<div class="alert alert-' + tipo + ' alert-dismissible fade show py-2" role="alert">' + msg +
             '<button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button></div>';
+    }
+
+    // Resultado del guardado: número asignado, respuesta de SUNAT y enlace al PDF.
+    function mostrarResultado(res) {
+        var sunat = res.sunat || {};
+        var estado = sunat.estado_sunat || 'pendiente';
+        var clase = estado === 'aceptado' ? 'success' : (estado === 'rechazado' ? 'danger' : 'warning');
+
+        var box = document.createElement('div');
+        box.className = 'alert alert-' + clase + ' alert-dismissible fade show';
+        box.setAttribute('role', 'alert');
+
+        var titulo = document.createElement('div');
+        titulo.className = 'fw-bold';
+        titulo.textContent = 'Comprobante ' + res.comprobante + ' creado (' + (res.ambiente === 'produccion' ? 'producción' : 'prueba') + ')';
+        box.appendChild(titulo);
+
+        var detalle = document.createElement('div');
+        detalle.textContent = 'SUNAT: ' + estado + (sunat.mensaje ? ' — ' + sunat.mensaje : '');
+        box.appendChild(detalle);
+
+        if (estado !== 'aceptado') {
+            var ayuda = document.createElement('div');
+            ayuda.className = 'fs-xxs mt-1';
+            ayuda.textContent = 'El comprobante quedó guardado. Puede reintentar el envío desde Servicios / Ventas.';
+            box.appendChild(ayuda);
+        }
+
+        if (res.pdf_url) {
+            var enlace = document.createElement('a');
+            enlace.href = res.pdf_url;
+            enlace.target = '_blank';
+            enlace.className = 'btn btn-sm btn-soft-danger mt-2';
+            enlace.textContent = 'Ver PDF';
+            box.appendChild(enlace);
+        }
+
+        var cerrar = document.createElement('button');
+        cerrar.type = 'button';
+        cerrar.className = 'btn-close';
+        cerrar.setAttribute('data-bs-dismiss', 'alert');
+        box.appendChild(cerrar);
+
+        alertBox.innerHTML = '';
+        alertBox.appendChild(box);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function escHtml(str) {

@@ -5,11 +5,13 @@
 <div class="row mb-4">
     <div class="col-12">
         <div>
-            <h4 class="fw-bold">Crear Servicio</h4>
-            <p class="text-muted mb-0">Registro de comprobante tipo invoice / POS</p>
+            <h4 class="fw-bold">Nuevo comprobante</h4>
+            <p class="text-muted mb-0">Emisión manual de facturas y boletas electrónicas</p>
         </div>
     </div>
 </div>
+
+<div id="ambienteBanner" class="mb-3"></div>
 
 <div class="row">
     <div class="col-12">
@@ -37,6 +39,9 @@
                         <input type="hidden" name="serie" id="f_serie">
                         <input type="hidden" name="numero" id="f_numero">
                         <input type="hidden" name="tipo_envio" id="f_tipo_envio_hidden">
+                        <div class="col-12">
+                            <small class="text-muted">Serie y número a emitir: <strong class="text-body" id="serieNumeroLabel">—</strong> (se asigna al guardar)</small>
+                        </div>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-md-3">
@@ -66,14 +71,6 @@
                         <div class="col-md-3">
                             <label class="form-label">Fecha Emisión <span class="text-danger">*</span></label>
                             <input type="date" class="form-control form-control-sm" name="fecha_emision" id="f_fecha" value="<?= (new DateTime('now', new DateTimeZone('America/Lima')))->format('Y-m-d') ?>">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label">Estado Pago</label>
-                            <select class="form-select form-select-sm" name="estado_pago" id="f_estado_pago">
-                                <option value="no_pagado">No Pagado</option>
-                                <option value="pagado">Pagado</option>
-                                <option value="parcial">Parcial</option>
-                            </select>
                         </div>
                     </div>
 
@@ -110,10 +107,10 @@
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
                                     <label class="form-label fs-xxs">Tipo IGV</label>
-                                    <select class="form-select form-select-sm" id="f_tipo_igv">
+                                    <select class="form-select form-select-sm" name="tasa_igv" id="f_tipo_igv">
                                         <option value="0">Exonerado (0%)</option>
                                         <option value="18">Gravado (18%)</option>
-                                        <option value="10">Gravado (10%)</option>
+                                        <option value="10.5">Gravado (10.5% restaurantes y hoteles, 2026)</option>
                                     </select>
                                 </div>
                             </div>
@@ -171,12 +168,20 @@
                     <div id="clienteAlert"></div>
                     <div class="mb-2">
                         <label class="form-label">RUC <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control form-control-sm" name="ruc" maxlength="11" placeholder="20123456789">
+                        <div class="input-group input-group-sm">
+                            <input type="text" class="form-control" name="ruc" id="n_ruc" maxlength="11" inputmode="numeric" placeholder="20123456789">
+                            <button type="button" class="btn btn-outline-primary" id="btnConsultarRuc" title="Consultar en el padrón de SUNAT">
+                                <i data-lucide="search" style="width:14px;height:14px;"></i> Consultar
+                            </button>
+                        </div>
+                        <div id="rucEstado" class="mt-1"></div>
                     </div>
                     <div class="mb-2">
                         <label class="form-label">Razón Social <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control form-control-sm" name="razon_social" placeholder="Nombre del cliente">
+                        <input type="text" class="form-control form-control-sm" name="razon_social" id="n_razon_social" placeholder="Nombre del cliente">
                     </div>
+                    <input type="hidden" name="direccion" id="n_direccion">
+                    <input type="hidden" name="ubigeo_id" id="n_ubigeo_id">
                     <div class="mb-2">
                         <label class="form-label">Email</label>
                         <input type="email" class="form-control form-control-sm" name="email" placeholder="correo@ejemplo.com">
@@ -200,5 +205,5 @@
     <script>
         var CLIENTES = <?= json_encode($clientes) ?>;
     </script>
-    <script src="<?= base_url() ?>js/comprobantes_crear.js"></script>
+    <script src="<?= base_url() ?>js/comprobantes_crear.js?v=1.1"></script>
 <?= $this->endSection() ?>
