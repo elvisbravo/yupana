@@ -27,7 +27,7 @@
                 <select class="form-select form-select-sm" id="filtroPeriodo" style="width:120px;">
                     <option value="">Todos</option>
                     <?php foreach ($periodos as $p): ?>
-                    <option value="<?= $p->periodo ?>"><?= $p->periodo ?></option>
+                    <option value="<?= $p->periodo ?>" <?= $p->periodo === $periodoActual ? 'selected' : '' ?>><?= $p->periodo ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -36,7 +36,7 @@
                 <select class="form-select form-select-sm" id="filtroAnio" style="width:100px;">
                     <option value="">Todos</option>
                     <?php foreach ($anios as $a): ?>
-                    <option value="<?= $a->anio ?>"><?= $a->anio ?></option>
+                    <option value="<?= $a->anio ?>" <?= (int) $a->anio === $anioActual ? 'selected' : '' ?>><?= $a->anio ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -76,5 +76,5 @@
     <script src="<?= base_url() ?>assets/plugins/datatables/dataTables.bootstrap5.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/dataTables.responsive.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/responsive.bootstrap5.min.js"></script>
-    <script src="<?= base_url() ?>js/comprobantes_ventas.js"></script>
+    <script src="<?= base_url() ?>js/comprobantes_ventas.js?v=1.1"></script>
 <?= $this->endSection() ?>

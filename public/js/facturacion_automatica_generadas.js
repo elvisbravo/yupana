@@ -51,7 +51,7 @@
                 });
         },
         responsive: true,
-        order: [[1, 'desc']],
+        order: [], // orden del servidor: fecha de emisión descendente y, el mismo día, el más nuevo primero
         pageLength: 25,
         lengthMenu: [10, 25, 50, 100],
         dom: "<'d-md-flex justify-content-between align-items-center my-2'lf>rt<'d-md-flex justify-content-between align-items-center mt-2'ip>",

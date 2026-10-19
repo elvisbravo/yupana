@@ -18,7 +18,7 @@
                 .catch(function () { cb({ data: [] }); });
         },
         responsive: true,
-        order: [[2, 'desc']],
+        order: [], // el servidor ya entrega fecha de emisión descendente y, en el mismo día, el más nuevo primero
         pageLength: 25,
         lengthMenu: [10, 25, 50, 100],
         dom: "<'d-md-flex justify-content-between align-items-center my-2'lf>rt<'d-md-flex justify-content-between align-items-center mt-2'ip>",
@@ -54,6 +54,15 @@
     });
 
     btnFiltrar.addEventListener('click', function () { tabla.ajax.reload(); });
+
+    // Si el período elegido no es del año elegido, se pasa el período a "Todos" para no dejar la tabla vacía.
+    filtroAnio.addEventListener('change', function () {
+        if (filtroAnio.value && filtroPeriodo.value && filtroPeriodo.value.slice(0, 4) !== filtroAnio.value) {
+            filtroPeriodo.value = '';
+        }
+        tabla.ajax.reload();
+    });
+    filtroPeriodo.addEventListener('change', function () { tabla.ajax.reload(); });
 
     tabla.on('draw', function () { if (typeof lucide !== 'undefined') lucide.createIcons(); });
 

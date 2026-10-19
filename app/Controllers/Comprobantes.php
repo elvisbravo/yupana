@@ -14,7 +14,18 @@ class Comprobantes extends BaseController
         $db = \Config\Database::connect();
         $data['tipos'] = $db->query("SELECT id, nombre, abreviatura FROM tipos_comprobante WHERE activo = 1 ORDER BY id")->getResult();
         $data['anios'] = $db->query("SELECT DISTINCT YEAR(fecha_emision) as anio FROM comprobantes_emitidos ORDER BY anio DESC")->getResult();
-        $data['periodos'] = $db->query("SELECT DISTINCT periodo FROM comprobantes_emitidos ORDER BY periodo DESC")->getResult();
+        $data['periodos'] = $db->query("SELECT DISTINCT periodo FROM comprobantes_emitidos WHERE periodo IS NOT NULL ORDER BY periodo DESC")->getResult();
+
+        // Por defecto se muestra el período y el año actuales (hora de Lima), aunque aún no tengan comprobantes.
+        $ahora = new \DateTime('now', new \DateTimeZone('America/Lima'));
+        $data['periodoActual'] = $ahora->format('Y-m');
+        $data['anioActual'] = (int) $ahora->format('Y');
+        if (!in_array($data['periodoActual'], array_column($data['periodos'], 'periodo'), true)) {
+            array_unshift($data['periodos'], (object) ['periodo' => $data['periodoActual']]);
+        }
+        if (!in_array($data['anioActual'], array_map('intval', array_column($data['anios'], 'anio')), true)) {
+            array_unshift($data['anios'], (object) ['anio' => $data['anioActual']]);
+        }
         return view('comprobantes/ventas', $data);
     }
 
