@@ -212,6 +212,8 @@ class Comprobantes extends BaseController
             'detalle' => $data['detalle'] ?? null,
             'usuario_id' => session('usuario_id'),
             'tipo_envio_sunat' => $sede->tipo_envio ?? 'prueba',
+            // Los comprobantes de prueba no deben llegar a clientes reales por WhatsApp.
+            'enviado_whatsapp' => ($sede->tipo_envio ?? 'prueba') === 'produccion' ? 'NO' : 'PRUEBA',
         ];
 
         if ($insert['detalle']) {
@@ -386,20 +388,25 @@ class Comprobantes extends BaseController
         }
 
         $sede = $original->sede_id ? $db->table('sedes')->where('id', $original->sede_id)->get()->getRow() : null;
+        $tipoEnvio = $sede->tipo_envio ?? 'prueba';
+
+        // SUNAT: la serie de la nota empieza con F si afecta una factura y con B si afecta una boleta.
+        $prefijoSerie = $original->tipo_codigo === '01' ? 'F' : 'B';
 
         $db->transStart();
 
         $correlativo = $db->query("
             SELECT * FROM correlativos
             WHERE sede_id = ? AND tipo_comprobante_id = ? AND activo = 1
+              AND tipo_envio = ? AND serie LIKE ?
             ORDER BY serie ASC LIMIT 1 FOR UPDATE
-        ", [$original->sede_id, $tipoNC->id])->getRow();
+        ", [$original->sede_id, $tipoNC->id, $tipoEnvio, $prefijoSerie . '%'])->getRow();
 
         if (!$correlativo) {
             $db->transComplete();
             return $this->response->setJSON([
                 'success' => false,
-                'message' => 'No hay un correlativo activo configurado para Nota de Crédito en la sede del comprobante original.',
+                'message' => "No hay una serie activa de Nota de Crédito que empiece con '{$prefijoSerie}' para el ambiente {$tipoEnvio} en la sede del comprobante original.",
             ]);
         }
 
@@ -429,7 +436,8 @@ class Comprobantes extends BaseController
             'estado_pago' => 'no_pagado',
             'origen' => 'manual',
             'usuario_id' => session('usuario_id'),
-            'tipo_envio_sunat' => $sede->tipo_envio ?? 'prueba',
+            'tipo_envio_sunat' => $tipoEnvio,
+            'enviado_whatsapp' => $tipoEnvio === 'produccion' ? 'NO' : 'PRUEBA',
         ]);
 
         $comprobanteId = $db->insertID();

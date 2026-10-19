@@ -153,7 +153,8 @@ class ApiFacturacion extends BaseController
                 'unidad' => 'ZZ',
                 'cantidad' => 1,
                 'precio_unitario' => $monto,
-                'tipo_afectacion' => '20',
+                // Con IGV 0 el servicio es exonerado (20); con una tasa de IGV es gravado (10).
+                'tipo_afectacion' => (float) $cfg->tasa_igv > 0 ? '10' : '20',
                 'total' => $monto,
             ]];
             $subtotal = $monto;
