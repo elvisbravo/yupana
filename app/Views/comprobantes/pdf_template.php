@@ -112,7 +112,7 @@ $esCron = $comprobante->origen === 'cron';
     <tbody>
         <?php foreach ($items as $i => $item): ?>
         <tr class="<?= $i % 2 === 1 ? 'par' : '' ?>">
-            <td class="text-center"><?= (int) $item['cantidad'] ?></td>
+            <td class="text-center"><?= rtrim(rtrim(number_format((float) $item['cantidad'], 4, '.', ''), '0'), '.') ?></td>
             <td><?= esc($item['descripcion']) ?></td>
             <td class="text-right"><?= number_format((float) ($item['precio_con_igv'] ?? $item['precio_unitario']), 2) ?></td>
             <td class="text-right"><?= number_format((float) ($item['total'] ?? ($item['cantidad'] * $item['precio_unitario'])), 2) ?></td>

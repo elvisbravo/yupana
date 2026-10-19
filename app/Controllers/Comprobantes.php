@@ -177,6 +177,7 @@ class Comprobantes extends BaseController
         $data['clientes'] = $db->query("SELECT id, ruc, razon_social FROM clientes WHERE estado = 'activo' ORDER BY razon_social")->getResult();
         $data['monedas'] = ['PEN', 'USD'];
         $data['sedes'] = $db->table('sedes')->where('empresa_id', 1)->where('activo', 1)->orderBy('nombre')->get()->getResult();
+        $data['metodos'] = $db->table('metodos_pago')->where('activo', 1)->orderBy('nombre')->get()->getResult();
         return view('comprobantes/crear', $data);
     }
 
@@ -232,13 +233,34 @@ class Comprobantes extends BaseController
 
         $fallo = fn (string $mensaje) => $this->response->setJSON(['success' => false, 'message' => $mensaje]);
 
-        if ($data['fecha_emision'] > date('Y-m-d')) {
-            return $fallo('La fecha de emisión no puede ser futura.');
-        }
+        $hoy = (new \DateTime('now', new \DateTimeZone('America/Lima')))->format('Y-m-d');
 
         $tipo = $db->table('tipos_comprobante')->where('id', $data['tipo_comprobante_id'])->get()->getRow();
         if (!$tipo || !in_array($tipo->codigo, ['01', '03'], true)) {
             return $fallo('Desde aquí solo se emiten facturas y boletas (las notas de crédito se generan desde el comprobante original).');
+        }
+
+        // SUNAT: la factura se informa dentro de los 3 días calendario de su emisión y la boleta (resumen diario) dentro de 7.
+        $diasMaximos = $tipo->codigo === '01' ? 3 : 7;
+        $fechaMinima = (new \DateTime($hoy))->modify("-{$diasMaximos} days")->format('Y-m-d');
+        if ($data['fecha_emision'] > $hoy) {
+            return $fallo('La fecha de emisión no puede ser futura.');
+        }
+        if ($data['fecha_emision'] < $fechaMinima) {
+            return $fallo(sprintf(
+                'La fecha de emisión de %s no puede ser anterior a %d días (SUNAT): el mínimo es %s.',
+                $tipo->codigo === '01' ? 'una factura' : 'una boleta',
+                $diasMaximos,
+                date('d-m-Y', strtotime($fechaMinima))
+            ));
+        }
+
+        // Período del servicio (mes que se factura); por defecto, el mes de emisión.
+        $periodo = trim((string) ($data['periodo'] ?? '')) ?: date('Y-m', strtotime($data['fecha_emision']));
+        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periodo)
+            || $periodo > (new \DateTime($hoy))->modify('+1 year')->format('Y-m')
+            || $periodo < (new \DateTime($hoy))->modify('-5 years')->format('Y-m')) {
+            return $fallo('El período del servicio no es válido (use mes y año, por ejemplo 2026-10).');
         }
 
         $cliente = $db->table('clientes')->where('id', $data['cliente_id'])->get()->getRow();
@@ -291,6 +313,31 @@ class Comprobantes extends BaseController
         $igv = round($igv, 2);
         $total = round($subtotal + $igv, 2);
 
+        // Pago opcional al crear: se valida antes de guardar nada.
+        $pago = null;
+        if (!empty($data['registrar_pago'])) {
+            $metodo = $db->table('metodos_pago')->where('id', (int) ($data['pago_metodo_id'] ?? 0))->where('activo', 1)->get()->getRow();
+            $montoPago = round((float) ($data['pago_monto'] ?? 0), 2);
+            $fechaPago = trim((string) ($data['pago_fecha'] ?? '')) ?: $hoy;
+
+            if (!$metodo) {
+                return $fallo('Seleccione el método de pago.');
+            }
+            if ($montoPago <= 0 || $montoPago > $total + 0.001) {
+                return $fallo('El monto del pago debe ser mayor a 0 y no puede superar el total del comprobante (' . number_format($total, 2) . ').');
+            }
+            if (!\DateTime::createFromFormat('Y-m-d', $fechaPago) || $fechaPago > $hoy) {
+                return $fallo('La fecha de pago no es válida ni puede ser futura.');
+            }
+            $pago = [
+                'metodo_pago_id' => $metodo->id,
+                'fecha_pago' => $fechaPago,
+                'monto' => $montoPago,
+                'numero_operacion' => trim((string) ($data['pago_operacion'] ?? '')) ?: null,
+                'banco' => trim((string) ($data['pago_banco'] ?? '')) ?: null,
+            ];
+        }
+
         $db->transStart();
 
         // La serie y el número los asigna el servidor, de las series activas del ambiente de la sede.
@@ -318,7 +365,7 @@ class Comprobantes extends BaseController
             'fecha_emision' => $data['fecha_emision'],
             'fecha_vencimiento' => $data['fecha_emision'],
             'forma_pago' => 'CONTADO',
-            'periodo' => date('Y-m', strtotime($data['fecha_emision'])),
+            'periodo' => $periodo,
             'moneda' => $data['moneda'] ?? 'PEN',
             'subtotal' => $subtotal,
             'igv' => $igv,
@@ -334,6 +381,16 @@ class Comprobantes extends BaseController
             'enviado_whatsapp' => $tipoEnvio === 'produccion' ? 'NO' : 'PRUEBA',
         ]);
         $comprobanteId = $db->insertID();
+
+        if ($pago) {
+            $db->table('pagos')->insert($pago + [
+                'comprobante_id' => $comprobanteId,
+                'moneda' => $data['moneda'] ?? 'PEN',
+                'usuario_id' => session('user_id'),
+            ]);
+            $db->table('comprobantes_emitidos')->where('id', $comprobanteId)
+                ->update(['estado_pago' => $pago['monto'] + 0.001 >= $total ? 'pagado' : 'parcial']);
+        }
 
         $db->transComplete();
         if ($db->transStatus() === false) {
@@ -357,6 +414,7 @@ class Comprobantes extends BaseController
             'total' => $guardado->total,
             'moneda' => $guardado->moneda,
             'ambiente' => $tipoEnvio,
+            'estado_pago' => $guardado->estado_pago,
             'sunat' => $envio,
             'pdf_url' => $guardado->pdf_url ? base_url($guardado->pdf_url) : null,
         ]);

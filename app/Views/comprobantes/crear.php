@@ -71,6 +71,12 @@
                         <div class="col-md-3">
                             <label class="form-label">Fecha Emisión <span class="text-danger">*</span></label>
                             <input type="date" class="form-control form-control-sm" name="fecha_emision" id="f_fecha" value="<?= (new DateTime('now', new DateTimeZone('America/Lima')))->format('Y-m-d') ?>">
+                            <small class="text-muted" id="fechaAyuda"></small>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Período del servicio</label>
+                            <input type="month" class="form-control form-control-sm" name="periodo" id="f_periodo" value="<?= (new DateTime('now', new DateTimeZone('America/Lima')))->format('Y-m') ?>">
+                            <small class="text-muted">Mes que se factura</small>
                         </div>
                     </div>
 
@@ -141,6 +147,41 @@
                         <textarea class="form-control form-control-sm" name="observaciones" rows="2"></textarea>
                     </div>
 
+                    <div class="mb-3 border rounded p-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="registrar_pago" value="1" id="f_registrar_pago">
+                            <label class="form-check-label fw-semibold" for="f_registrar_pago">El cliente ya pagó: registrar el pago ahora</label>
+                        </div>
+                        <div id="pagoPanel" class="row g-2 mt-1" style="display:none;">
+                            <div class="col-md-4">
+                                <label class="form-label">Método de pago <span class="text-danger">*</span></label>
+                                <select class="form-select form-select-sm" name="pago_metodo_id" id="f_pago_metodo">
+                                    <option value="">Seleccionar...</option>
+                                    <?php foreach ($metodos as $m): ?>
+                                    <option value="<?= $m->id ?>"><?= esc($m->nombre) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Fecha de pago</label>
+                                <input type="date" class="form-control form-control-sm" name="pago_fecha" id="f_pago_fecha">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Monto</label>
+                                <input type="number" class="form-control form-control-sm" name="pago_monto" id="f_pago_monto" min="0.01" step="0.01">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">N° operación</label>
+                                <input type="text" class="form-control form-control-sm" name="pago_operacion" maxlength="80">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Banco</label>
+                                <input type="text" class="form-control form-control-sm" name="pago_banco" maxlength="80">
+                            </div>
+                            <div class="col-12"><small class="text-muted">Si el monto es menor al total, el comprobante queda con pago parcial.</small></div>
+                        </div>
+                    </div>
+
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary" id="btnGuardar">
                             <span class="spinner-border spinner-border-sm me-1 d-none" role="status"></span>
@@ -205,5 +246,5 @@
     <script>
         var CLIENTES = <?= json_encode($clientes) ?>;
     </script>
-    <script src="<?= base_url() ?>js/comprobantes_crear.js?v=1.1"></script>
+    <script src="<?= base_url() ?>js/comprobantes_crear.js?v=1.2"></script>
 <?= $this->endSection() ?>

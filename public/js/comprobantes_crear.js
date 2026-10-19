@@ -86,6 +86,56 @@
             });
     });
 
+    // Rango de fecha de emisión (SUNAT): factura hasta 3 días atrás, boleta hasta 7; nunca futura.
+    var inputFecha = document.getElementById('f_fecha');
+    function fechaISO(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function actualizarRangoFecha() {
+        var tipo = document.getElementById('f_tipo');
+        var abrev = tipo.selectedIndex >= 0 && tipo.options[tipo.selectedIndex] ? tipo.options[tipo.selectedIndex].getAttribute('data-abrev') : '';
+        var dias = abrev === 'BOL' ? 7 : 3;
+        var hoy = new Date();
+        var minimo = new Date();
+        minimo.setDate(hoy.getDate() - dias);
+        inputFecha.max = fechaISO(hoy);
+        inputFecha.min = fechaISO(minimo);
+        document.getElementById('fechaAyuda').textContent = (abrev === 'BOL' ? 'Boleta' : 'Factura') + ': hasta ' + dias + ' días atrás';
+        if (inputFecha.value && (inputFecha.value < inputFecha.min || inputFecha.value > inputFecha.max)) {
+            inputFecha.value = inputFecha.max;
+        }
+    }
+    document.getElementById('f_tipo').addEventListener('change', actualizarRangoFecha);
+    actualizarRangoFecha();
+
+    // El período del servicio sigue al mes de la fecha de emisión mientras no se edite a mano.
+    var inputPeriodo = document.getElementById('f_periodo');
+    var periodoEditado = false;
+    inputPeriodo.addEventListener('input', function () { periodoEditado = true; });
+    inputFecha.addEventListener('change', function () {
+        if (!periodoEditado && inputFecha.value) inputPeriodo.value = inputFecha.value.slice(0, 7);
+    });
+
+    // Pago al crear: el monto propuesto es el total del comprobante mientras no se cambie a mano.
+    var chkPago = document.getElementById('f_registrar_pago');
+    var panelPago = document.getElementById('pagoPanel');
+    var inputMontoPago = document.getElementById('f_pago_monto');
+    var montoPagoEditado = false;
+    inputMontoPago.addEventListener('input', function () { montoPagoEditado = true; });
+    chkPago.addEventListener('change', function () {
+        panelPago.style.display = chkPago.checked ? '' : 'none';
+        if (chkPago.checked) {
+            var fp = document.getElementById('f_pago_fecha');
+            if (!fp.value) fp.value = fechaISO(new Date());
+            fp.max = fechaISO(new Date());
+            montoPagoEditado = false;
+            sincronizarMontoPago(parseFloat(document.getElementById('f_total').value) || 0);
+        }
+    });
+    function sincronizarMontoPago(total) {
+        if (chkPago && chkPago.checked && !montoPagoEditado) inputMontoPago.value = total > 0 ? total.toFixed(2) : '';
+    }
+
     // Aviso del ambiente de la sede: en prueba nada tiene validez tributaria.
     function mostrarAmbiente(envio) {
         var box = document.getElementById('ambienteBanner');
@@ -307,7 +357,7 @@
         tr.dataset.tipoAfectacion = tipoAfectacion || '20';
         tr.innerHTML =
             '<td><input type="text" class="form-control form-control-sm item-desc" value="' + escHtml(desc) + '" placeholder="Descripción"></td>' +
-            '<td><input type="number" class="form-control form-control-sm item-cant" value="' + cant + '" min="1" step="1"></td>' +
+            '<td><input type="number" class="form-control form-control-sm item-cant" value="' + cant + '" min="0.01" step="any"></td>' +
             '<td><input type="number" class="form-control form-control-sm item-precio" value="' + precio + '" min="0" step="0.01"></td>' +
             '<td class="item-total text-end fw-bold align-middle">' + (cant * precio).toFixed(2) + '</td>' +
             '<td class="text-center align-middle">' +
@@ -332,17 +382,20 @@
 
     function calcular() {
         var subtotal = 0;
+        var igv = 0;
+        var tasaIgv = parseFloat(document.getElementById('f_tipo_igv').value) || 0;
         var rows = itemsBody.querySelectorAll('.item-row');
+        // Se redondea por línea, igual que el servidor, para que los totales coincidan.
         rows.forEach(function (row) {
             var cant = parseFloat(row.querySelector('.item-cant').value) || 0;
             var precio = parseFloat(row.querySelector('.item-precio').value) || 0;
-            var total = cant * precio;
-            row.querySelector('.item-total').textContent = total.toFixed(2);
-            subtotal += total;
+            var linea = Math.round(cant * precio * 100) / 100;
+            row.querySelector('.item-total').textContent = linea.toFixed(2);
+            subtotal += linea;
+            igv += Math.round(linea * tasaIgv) / 100;
         });
-        var tasaIgv = parseFloat(document.getElementById('f_tipo_igv').value) || 0;
-        var igv = subtotal * (tasaIgv / 100);
         var total = subtotal + igv;
+        sincronizarMontoPago(total);
         document.getElementById('igvLabel').textContent = tasaIgv;
         document.getElementById('resSubtotal').textContent = subtotal.toFixed(2);
         document.getElementById('resIgv').textContent = igv.toFixed(2);
@@ -433,6 +486,10 @@
         clienteHidden.value = '';
         clienteInfo.textContent = 'Escribe para buscar o agrega uno nuevo';
         document.getElementById('f_tipo_igv').value = '0';
+        panelPago.style.display = 'none';
+        periodoEditado = false;
+        montoPagoEditado = false;
+        actualizarRangoFecha();
         // Reset items to one empty row
         itemsBody.innerHTML = '';
         agregarItem('', 1, 0);
@@ -462,6 +519,12 @@
         var detalle = document.createElement('div');
         detalle.textContent = 'SUNAT: ' + estado + (sunat.mensaje ? ' — ' + sunat.mensaje : '');
         box.appendChild(detalle);
+
+        if (res.estado_pago === 'pagado' || res.estado_pago === 'parcial') {
+            var pagoLinea = document.createElement('div');
+            pagoLinea.textContent = 'Pago registrado: ' + (res.estado_pago === 'pagado' ? 'pagado por completo' : 'pago parcial');
+            box.appendChild(pagoLinea);
+        }
 
         if (estado !== 'aceptado') {
             var ayuda = document.createElement('div');
