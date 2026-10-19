@@ -58,7 +58,7 @@
         columns: [
             { data: 0, render: function (data, type, row) {
                 if (type !== 'display') return data;
-                return data + '<br><small class="text-body" style="font-size: 0.95em;">' + (row[1] || '') + '</small>';
+                return data + '<br><small class="text-body" style="font-size: 0.95em;">' + (row[1] || '') + '</small>' + '<br>' + (row[19] || '');
             } },
             { data: 2, render: function (data, type, row) {
                 if (type !== 'display' || !data) return data;
@@ -78,11 +78,11 @@
             { data: 8, className: 'text-end fw-bold' },
             { data: 11, orderable: false },
             { data: 15, className: 'text-end' },
-            { data: 13, orderable: false, className: 'text-end' },
-            { data: 14, orderable: false, className: 'text-end' },
+            { data: 17, orderable: false },
+            { data: 18, orderable: false, className: 'text-end' },
         ],
         columnDefs: [
-            { responsivePriority: 1, targets: [0, 4] },
+            { responsivePriority: 1, targets: [0, 4, 8] },
             { responsivePriority: 2, targets: [3] },
         ],
         language: {
