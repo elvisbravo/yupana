@@ -174,7 +174,7 @@ class Comprobantes extends BaseController
     {
         $db = \Config\Database::connect();
         $data['tipos'] = $db->query("SELECT id, nombre, abreviatura FROM tipos_comprobante WHERE activo = 1 ORDER BY id")->getResult();
-        $data['clientes'] = $db->query("SELECT id, ruc, razon_social FROM clientes WHERE estado = 'activo' ORDER BY razon_social")->getResult();
+        $data['clientes'] = $db->query("SELECT id, ruc, razon_social, direccion FROM clientes WHERE estado = 'activo' ORDER BY razon_social")->getResult();
         $data['monedas'] = ['PEN', 'USD'];
         $data['sedes'] = $db->table('sedes')->where('empresa_id', 1)->where('activo', 1)->orderBy('nombre')->get()->getResult();
         $data['metodos'] = $db->table('metodos_pago')->where('activo', 1)->orderBy('nombre')->get()->getResult();

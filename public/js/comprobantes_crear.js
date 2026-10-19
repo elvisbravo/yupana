@@ -35,24 +35,58 @@
 
         fTipo.disabled = true;
         fTipo.innerHTML = '<option value="">Cargando...</option>';
+        tipoSegmentos.innerHTML = '<span class="text-muted fs-xxs">Cargando tipos…</span>';
 
         fetch('/comprobantes/tipos-por-sede?sede_id=' + sedeId)
             .then(function (r) { return r.json(); })
             .then(function (tipos) {
+                // Desde aquí solo se emiten facturas y boletas (las notas de crédito salen del comprobante original).
+                tipos = tipos.filter(function (t) { return t.abreviatura === 'FAC' || t.abreviatura === 'BOL'; });
                 fTipo.innerHTML = '<option value="">Seleccionar...</option>';
                 if (tipos.length === 0) {
-                    fTipo.innerHTML += '<option value="" disabled>No hay correlativos configurados</option>';
                     fTipo.disabled = true;
+                    tipoSegmentos.innerHTML = '<span class="text-danger fs-xxs">No hay series activas de factura o boleta en este ambiente.</span>';
                     return;
                 }
                 tipos.forEach(function (t) {
                     fTipo.innerHTML += '<option value="' + t.id + '" data-abrev="' + t.abreviatura + '">' + t.abreviatura + ' - ' + t.nombre + '</option>';
                 });
                 fTipo.disabled = false;
+                renderTipoSegmentos();
+                seleccionarTipo(fTipo.options[1].value); // factura primero
             })
             .catch(function () {
                 fTipo.innerHTML = '<option value="">Error al cargar</option>';
+                tipoSegmentos.innerHTML = '<span class="text-danger fs-xxs">No se pudieron cargar los tipos.</span>';
             });
+    }
+
+    // Tipo de comprobante como botones (el <select> oculto conserva el valor que se envía).
+    var tipoSegmentos = document.getElementById('tipoSegmentos');
+    var etiquetasTipo = { FAC: 'Factura', BOL: 'Boleta' };
+
+    function renderTipoSegmentos() {
+        var fTipo = document.getElementById('f_tipo');
+        tipoSegmentos.innerHTML = '';
+        Array.prototype.forEach.call(fTipo.options, function (opt) {
+            if (!opt.value) return;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm btn-outline-primary px-3';
+            btn.setAttribute('data-valor', opt.value);
+            btn.textContent = etiquetasTipo[opt.getAttribute('data-abrev')] || opt.textContent;
+            btn.addEventListener('click', function () { seleccionarTipo(opt.value); });
+            tipoSegmentos.appendChild(btn);
+        });
+    }
+
+    function seleccionarTipo(valor) {
+        var fTipo = document.getElementById('f_tipo');
+        fTipo.value = valor;
+        fTipo.dispatchEvent(new Event('change'));
+        Array.prototype.forEach.call(tipoSegmentos.querySelectorAll('button'), function (b) {
+            b.classList.toggle('active', b.getAttribute('data-valor') === String(valor));
+        });
     }
 
     document.getElementById('f_sede').addEventListener('change', cargarTiposDeSede);
@@ -134,7 +168,27 @@
     });
     function sincronizarMontoPago(total) {
         if (chkPago && chkPago.checked && !montoPagoEditado) inputMontoPago.value = total > 0 ? total.toFixed(2) : '';
+        actualizarPagoResumen();
     }
+
+    // Línea de resumen bajo el interruptor "Ya pagó": método · fecha · monto.
+    function actualizarPagoResumen() {
+        var resumen = document.getElementById('pagoResumen');
+        if (!resumen) return;
+        if (!chkPago || !chkPago.checked) { resumen.textContent = ''; return; }
+        var metodo = document.getElementById('f_pago_metodo');
+        var nombre = metodo.value ? metodo.options[metodo.selectedIndex].textContent : 'Elija el método';
+        var fecha = document.getElementById('f_pago_fecha').value;
+        var partes = [nombre];
+        if (fecha) partes.push(fecha.split('-').reverse().join('-'));
+        if (inputMontoPago.value) partes.push(parseFloat(inputMontoPago.value).toFixed(2));
+        resumen.textContent = partes.join(' · ');
+    }
+    ['f_pago_metodo', 'f_pago_fecha', 'f_pago_monto'].forEach(function (id) {
+        var el = document.getElementById(id);
+        el.addEventListener('input', actualizarPagoResumen);
+        el.addEventListener('change', actualizarPagoResumen);
+    });
 
     // Aviso del ambiente de la sede: en prueba nada tiene validez tributaria.
     function mostrarAmbiente(envio) {
@@ -154,6 +208,7 @@
     clienteTexto.addEventListener('input', function () {
         var val = this.value.trim().toLowerCase();
         clienteHidden.value = '';
+        ocultarClienteCard();
 
         if (!val) {
             clienteDropdown.style.display = 'none';
@@ -187,13 +242,72 @@
         }
     });
 
+    // Tarjeta del cliente elegido, con el estado del RUC en SUNAT (se verifica a pedido o al crearlo con la consulta).
+    var clienteCard = document.getElementById('clienteCard');
+    var clienteEstado = document.getElementById('clienteEstado');
+    var btnVerificarRuc = document.getElementById('btnVerificarRuc');
+    var estadosRuc = {};
+    var rucDelCliente = '';
+
+    function pintarEstadoRuc(ruc) {
+        var e = estadosRuc[ruc];
+        if (!e) {
+            clienteEstado.className = 'badge badge-soft-secondary';
+            clienteEstado.textContent = 'RUC registrado';
+            return;
+        }
+        var activo = e.estado === 'ACTIVO' && e.condicion === 'HABIDO';
+        clienteEstado.className = 'badge ' + (activo ? 'badge-soft-success' : 'badge-soft-warning');
+        clienteEstado.textContent = (e.estado || '—') + ' · ' + (e.condicion || '—');
+    }
+
+    function ocultarClienteCard() {
+        clienteCard.classList.add('d-none');
+        clienteCard.classList.remove('d-flex');
+        rucDelCliente = '';
+    }
+
     function seleccionarCliente(c) {
         clienteTexto.value = c.razon_social;
         clienteHidden.value = c.id;
-        clienteInfo.textContent = c.ruc ? 'RUC: ' + c.ruc : 'Cliente seleccionado';
+        clienteInfo.textContent = '';
         clienteDropdown.style.display = 'none';
+
+        rucDelCliente = c.ruc || '';
+        document.getElementById('clienteAvatar').textContent = (c.razon_social || '?').trim().split(/\s+/).slice(0, 2).map(function (p) { return p.charAt(0); }).join('').toUpperCase();
+        document.getElementById('clienteNombre').textContent = c.razon_social;
+        document.getElementById('clienteDetalle').textContent = 'RUC ' + (c.ruc || '—') + (c.direccion ? ' · ' + c.direccion : '');
+        btnVerificarRuc.style.display = c.ruc ? '' : 'none';
+        pintarEstadoRuc(rucDelCliente);
+        clienteCard.classList.remove('d-none');
+        clienteCard.classList.add('d-flex');
+
         cargarServicios(c.id);
     }
+
+    btnVerificarRuc.addEventListener('click', function () {
+        if (!rucDelCliente) return;
+        var ruc = rucDelCliente;
+        btnVerificarRuc.disabled = true;
+        clienteEstado.className = 'badge badge-soft-info';
+        clienteEstado.textContent = 'Consultando…';
+        fetch('/consultas/api/ruc/' + ruc)
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.encontrado && res.data) {
+                    estadosRuc[ruc] = { estado: res.data.estado, condicion: res.data.condicion };
+                    pintarEstadoRuc(ruc);
+                } else {
+                    clienteEstado.className = 'badge badge-soft-danger';
+                    clienteEstado.textContent = res.mensaje || 'No encontrado';
+                }
+            })
+            .catch(function () {
+                clienteEstado.className = 'badge badge-soft-danger';
+                clienteEstado.textContent = 'Sin conexión';
+            })
+            .finally(function () { btnVerificarRuc.disabled = false; });
+    });
 
     // Hide dropdown on click outside
     document.addEventListener('click', function (e) {
@@ -229,6 +343,7 @@
                         btn.className = 'btn btn-sm btn-outline-primary';
                         btn.textContent = s.servicio + ' (S/ ' + (parseFloat(s.monto) || 0).toFixed(2) + ')';
                         btn.addEventListener('click', function () {
+                            quitarFilasVacias();
                             agregarItem(s.servicio, 1, parseFloat(s.monto) || 0, s.codigo_sunat, s.unidad_medida, s.tipo_afectacion_igv);
                         });
                         lista.appendChild(btn);
@@ -297,6 +412,7 @@
                 document.getElementById('n_direccion').value = d.direccion || '';
                 document.getElementById('n_ubigeo_id').value = res.ubigeo_id || '';
 
+                estadosRuc[ruc] = { estado: d.estado, condicion: d.condicion };
                 var activo = d.estado === 'ACTIVO' && d.condicion === 'HABIDO';
                 rucMensaje(
                     'Encontrado: ' + (d.estado || '—') + ' / ' + (d.condicion || '—') +
@@ -324,12 +440,15 @@
             .then(function (r) { return r.json(); })
             .then(function (res) {
                 if (res.success && res.cliente) {
-                    CLIENTES.push({ id: String(res.cliente.id), razon_social: res.cliente.razon_social, ruc: res.cliente.ruc || '' });
-                    clienteTexto.value = res.cliente.razon_social;
-                    clienteHidden.value = res.cliente.id;
-                    clienteInfo.textContent = res.cliente.ruc ? 'RUC: ' + res.cliente.ruc : 'Cliente creado';
+                    var nuevo = {
+                        id: String(res.cliente.id),
+                        razon_social: res.cliente.razon_social,
+                        ruc: res.cliente.ruc || '',
+                        direccion: document.getElementById('n_direccion').value || ''
+                    };
+                    CLIENTES.push(nuevo);
                     nuevoClienteModal.hide();
-                    cargarServicios(res.cliente.id);
+                    seleccionarCliente(nuevo);
                 } else {
                     var msg = res.message || 'Error al guardar.';
                     document.getElementById('clienteAlert').innerHTML = '<div class="alert alert-danger py-1 fs-xxs">' + msg + '</div>';
@@ -367,6 +486,14 @@
         calcular();
         bindItemEvents(tr);
         if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    // Al agregar un servicio desde los botones, se descartan las filas que siguen vacías.
+    function quitarFilasVacias() {
+        itemsBody.querySelectorAll('.item-row').forEach(function (row) {
+            var vacia = !row.querySelector('.item-desc').value.trim() && !(parseFloat(row.querySelector('.item-precio').value) > 0);
+            if (vacia) row.remove();
+        });
     }
 
     function bindItemEvents(row) {
@@ -487,6 +614,8 @@
         clienteInfo.textContent = 'Escribe para buscar o agrega uno nuevo';
         document.getElementById('f_tipo_igv').value = '0';
         panelPago.style.display = 'none';
+        ocultarClienteCard();
+        actualizarPagoResumen();
         periodoEditado = false;
         montoPagoEditado = false;
         actualizarRangoFecha();
