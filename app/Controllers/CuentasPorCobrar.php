@@ -26,6 +26,7 @@ class CuentasPorCobrar extends BaseController
                    SUM(COALESCE(p.pagado, 0)) AS pagado,
                    SUM(c.total - COALESCE(p.pagado, 0)) AS saldo,
                    MIN(CASE WHEN c.total - COALESCE(p.pagado, 0) > 0.005 THEN c.fecha_emision END) AS mas_antigua,
+                   GROUP_CONCAT(DISTINCT CASE WHEN c.total - COALESCE(p.pagado, 0) > 0.005 THEN c.periodo END ORDER BY c.periodo SEPARATOR ',') AS periodos_adeudados,
                    (SELECT MAX(pg.fecha_pago) FROM pagos pg
                       JOIN comprobantes_emitidos ce ON ce.id = pg.comprobante_id
                      WHERE pg.activo = 1 AND ce.cliente_id = cl.id) AS ultimo_pago
@@ -58,6 +59,7 @@ class CuentasPorCobrar extends BaseController
             $data[] = [
                 esc($r->razon_social),
                 $r->ruc ?? '—',
+                $this->periodosAdeudados($r->periodos_adeudados),
                 (int) $r->facturas_pendientes,
                 number_format($r->facturado, 2),
                 number_format($r->pagado, 2),
@@ -127,6 +129,25 @@ class CuentasPorCobrar extends BaseController
             'metodos' => $db->table('metodos_pago')->where('activo', 1)->orderBy('nombre')->get()->getResult(),
             'badgeAntiguedad' => fn ($dias) => $this->badgeAntiguedad($dias),
         ]);
+    }
+
+    private const MESES_CORTOS = [
+        '01' => 'Ene', '02' => 'Feb', '03' => 'Mar', '04' => 'Abr', '05' => 'May', '06' => 'Jun',
+        '07' => 'Jul', '08' => 'Ago', '09' => 'Set', '10' => 'Oct', '11' => 'Nov', '12' => 'Dic',
+    ];
+
+    // "2026-08,2026-09" => "Ago 2026, Set 2026"
+    private function periodosAdeudados(?string $periodos): string
+    {
+        if (!$periodos) {
+            return '—';
+        }
+        $etiquetas = [];
+        foreach (explode(',', $periodos) as $periodo) {
+            [$anio, $mes] = array_pad(explode('-', $periodo), 2, '');
+            $etiquetas[] = (self::MESES_CORTOS[$mes] ?? $mes) . ' ' . $anio;
+        }
+        return esc(implode(', ', $etiquetas));
     }
 
     private function ambiente(): string

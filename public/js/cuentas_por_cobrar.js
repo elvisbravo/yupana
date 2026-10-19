@@ -9,8 +9,8 @@
     function actualizarTotal(rows) {
         var totales = {};
         (rows || []).forEach(function (row) {
-            var moneda = row[6] || 'PEN';
-            totales[moneda] = (totales[moneda] || 0) + (parseFloat(String(row[5]).replace(/,/g, '')) || 0);
+            var moneda = row[7] || 'PEN';
+            totales[moneda] = (totales[moneda] || 0) + (parseFloat(String(row[6]).replace(/,/g, '')) || 0);
         });
         var monedas = Object.keys(totales);
         totalEl.textContent = monedas.length ? monedas.map(function (m) {
@@ -28,22 +28,23 @@
                 .catch(function () { actualizarTotal([]); cb({ data: [] }); });
         },
         responsive: true,
-        order: [[5, 'desc']],
+        order: [[6, 'desc']],
         pageLength: 25,
         lengthMenu: [10, 25, 50, 100],
         dom: "<'d-md-flex justify-content-between align-items-center my-2'lf>rt<'d-md-flex justify-content-between align-items-center mt-2'ip>",
         columns: [
             { data: 0 }, { data: 1 },
-            { data: 2, className: 'text-end' },
+            { data: 2, orderable: false },
             { data: 3, className: 'text-end' },
             { data: 4, className: 'text-end' },
-            { data: 5, className: 'text-end fw-bold' },
-            { data: 6 }, { data: 7 }, { data: 8 },
-            { data: 9, orderable: false, className: 'text-end' },
+            { data: 5, className: 'text-end' },
+            { data: 6, className: 'text-end fw-bold' },
+            { data: 7 }, { data: 8 }, { data: 9 },
+            { data: 10, orderable: false, className: 'text-end' },
         ],
         columnDefs: [
-            { responsivePriority: 1, targets: [0, 5, 9] },
-            { responsivePriority: 2, targets: [7] },
+            { responsivePriority: 1, targets: [0, 2, 6, 10] },
+            { responsivePriority: 2, targets: [8] },
         ],
         language: {
             paginate: { first: '<i class="ti ti-chevrons-left"></i>', previous: '<i class="ti ti-chevron-left"></i>', next: '<i class="ti ti-chevron-right"></i>', last: '<i class="ti ti-chevrons-right"></i>' },

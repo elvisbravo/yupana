@@ -42,6 +42,7 @@
                         <tr>
                             <th>Cliente</th>
                             <th>RUC</th>
+                            <th>Períodos adeudados</th>
                             <th class="text-end">Fact. pendientes</th>
                             <th class="text-end">Facturado</th>
                             <th class="text-end">Pagado</th>
@@ -65,5 +66,5 @@
     <script src="<?= base_url() ?>assets/plugins/datatables/dataTables.bootstrap5.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/dataTables.responsive.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/responsive.bootstrap5.min.js"></script>
-    <script src="<?= base_url() ?>js/cuentas_por_cobrar.js?v=1.0"></script>
+    <script src="<?= base_url() ?>js/cuentas_por_cobrar.js?v=1.1"></script>
 <?= $this->endSection() ?>
