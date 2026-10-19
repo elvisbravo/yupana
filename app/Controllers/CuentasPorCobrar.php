@@ -16,7 +16,7 @@ class CuentasPorCobrar extends BaseController
     public function listar()
     {
         $db = \Config\Database::connect();
-        $ambiente = $this->ambiente();
+        $ambiente = $this->ambienteSunat();
 
         $sql = "
             SELECT cl.id, cl.ruc, cl.razon_social, c.moneda,
@@ -108,7 +108,7 @@ class CuentasPorCobrar extends BaseController
             return redirect()->to('/cobros/cuentas');
         }
 
-        $ambiente = $this->ambiente();
+        $ambiente = $this->ambienteSunat();
         $filtroAmbiente = ' AND c.tipo_envio_sunat = ' . $db->escape($ambiente);
 
         $facturas = $db->query("
@@ -174,20 +174,6 @@ class CuentasPorCobrar extends BaseController
             $etiquetas[] = (self::MESES_CORTOS[$mes] ?? $mes) . ' ' . $anio;
         }
         return esc(implode(', ', $etiquetas));
-    }
-
-    // El ambiente (prueba/produccion) lo define el tipo de envío de la sede configurada en facturación automática.
-    private function ambiente(): string
-    {
-        $db = \Config\Database::connect();
-        $sede = $db->query('
-            SELECT s.tipo_envio
-            FROM configuracion_facturacion_automatica cfg
-            JOIN sedes s ON s.id = cfg.sede_id
-            WHERE cfg.id = 1
-        ')->getRow();
-
-        return $sede->tipo_envio ?? 'prueba';
     }
 
     // Sin plazos de pago: la antigüedad se mide en días desde la emisión de la factura impaga más antigua.

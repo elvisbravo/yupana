@@ -42,4 +42,20 @@ abstract class BaseController extends Controller
         // Preload any models, libraries, etc, here.
         // $this->session = service('session');
     }
+
+    /**
+     * Ambiente SUNAT (prueba/produccion) de la sede configurada en facturación automática.
+     * Los reportes lo usan para mostrar solo los comprobantes de ese ambiente.
+     */
+    protected function ambienteSunat(): string
+    {
+        $sede = \Config\Database::connect()->query('
+            SELECT s.tipo_envio
+            FROM configuracion_facturacion_automatica cfg
+            JOIN sedes s ON s.id = cfg.sede_id
+            WHERE cfg.id = 1
+        ')->getRow();
+
+        return $sede->tipo_envio ?? 'prueba';
+    }
 }

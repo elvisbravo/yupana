@@ -23,8 +23,9 @@ class ReporteVentas extends BaseController
             JOIN tipos_comprobante tc ON tc.id = c.tipo_comprobante_id
             LEFT JOIN clientes cl ON cl.id = c.cliente_id
             LEFT JOIN ubigeos u ON u.id = cl.ubigeo_id
+            WHERE c.tipo_envio_sunat = ?
             ORDER BY c.fecha_emision ASC, c.serie ASC, CAST(c.numero AS UNSIGNED) ASC
-        ")->getResult();
+        ", [$this->ambienteSunat()])->getResult();
 
         $badges = [
             'aceptado'  => 'badge-soft-success',
