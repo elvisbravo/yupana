@@ -313,28 +313,25 @@ class Comprobantes extends BaseController
         $igv = round($igv, 2);
         $total = round($subtotal + $igv, 2);
 
-        // Pago opcional al crear: se valida antes de guardar nada.
+        // "Ya pagó": se registra un pago por el total del comprobante (método y fecha). Se valida antes de guardar nada.
         $pago = null;
         if (!empty($data['registrar_pago'])) {
             $metodo = $db->table('metodos_pago')->where('id', (int) ($data['pago_metodo_id'] ?? 0))->where('activo', 1)->get()->getRow();
-            $montoPago = round((float) ($data['pago_monto'] ?? 0), 2);
             $fechaPago = trim((string) ($data['pago_fecha'] ?? '')) ?: $hoy;
 
             if (!$metodo) {
                 return $fallo('Seleccione el método de pago.');
             }
-            if ($montoPago <= 0 || $montoPago > $total + 0.001) {
-                return $fallo('El monto del pago debe ser mayor a 0 y no puede superar el total del comprobante (' . number_format($total, 2) . ').');
-            }
             if (!\DateTime::createFromFormat('Y-m-d', $fechaPago) || $fechaPago > $hoy) {
                 return $fallo('La fecha de pago no es válida ni puede ser futura.');
+            }
+            if ($total <= 0) {
+                return $fallo('El comprobante no tiene un total a pagar.');
             }
             $pago = [
                 'metodo_pago_id' => $metodo->id,
                 'fecha_pago' => $fechaPago,
-                'monto' => $montoPago,
-                'numero_operacion' => trim((string) ($data['pago_operacion'] ?? '')) ?: null,
-                'banco' => trim((string) ($data['pago_banco'] ?? '')) ?: null,
+                'monto' => $total,
             ];
         }
 
@@ -389,7 +386,7 @@ class Comprobantes extends BaseController
                 'usuario_id' => session('user_id'),
             ]);
             $db->table('comprobantes_emitidos')->where('id', $comprobanteId)
-                ->update(['estado_pago' => $pago['monto'] + 0.001 >= $total ? 'pagado' : 'parcial']);
+                ->update(['estado_pago' => 'pagado']);
         }
 
         $db->transComplete();

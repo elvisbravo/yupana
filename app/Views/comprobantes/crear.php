@@ -137,39 +137,6 @@
                 </div>
             </div>
 
-            <div id="pagoPanel" class="card mb-3" style="display:none;">
-                <div class="card-body">
-                    <h6 class="fw-semibold mb-3"><span class="d-inline-flex align-items-center justify-content-center rounded-circle me-2" style="width:22px;height:22px;font-size:12px;background:var(--bs-primary-bg-subtle,#e7f1ff);color:var(--bs-primary-text-emphasis,#0a58ca);">4</span>Pago</h6>
-                    <div class="row g-2">
-                        <div class="col-md-4">
-                            <label class="form-label fs-xxs mb-1">Método de pago <span class="text-danger">*</span></label>
-                            <select class="form-select form-select-sm" name="pago_metodo_id" id="f_pago_metodo">
-                                <option value="">Seleccionar...</option>
-                                <?php foreach ($metodos as $m): ?>
-                                <option value="<?= $m->id ?>"><?= esc($m->nombre) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label fs-xxs mb-1">Fecha de pago</label>
-                            <input type="date" class="form-control form-control-sm" name="pago_fecha" id="f_pago_fecha">
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label fs-xxs mb-1">Monto</label>
-                            <input type="number" class="form-control form-control-sm" name="pago_monto" id="f_pago_monto" min="0.01" step="0.01">
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label fs-xxs mb-1">N° operación</label>
-                            <input type="text" class="form-control form-control-sm" name="pago_operacion" id="f_pago_operacion" maxlength="80">
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label fs-xxs mb-1">Banco</label>
-                            <input type="text" class="form-control form-control-sm" name="pago_banco" maxlength="80">
-                        </div>
-                        <div class="col-12"><small class="text-muted">Si el monto es menor al total, el comprobante queda con pago parcial.</small></div>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <div class="col-xl-3 col-lg-4">
@@ -200,7 +167,18 @@
                             <input class="form-check-input" type="checkbox" role="switch" name="registrar_pago" value="1" id="f_registrar_pago">
                             <label class="form-check-label" for="f_registrar_pago">Ya pagó</label>
                         </div>
-                        <div class="text-muted fs-xxs" id="pagoResumen"></div>
+                        <div id="pagoPanel" class="mt-2" style="display:none;">
+                            <label class="form-label fs-xxs mb-1">Método de pago <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm mb-2" name="pago_metodo_id" id="f_pago_metodo">
+                                <option value="">Seleccionar...</option>
+                                <?php foreach ($metodos as $m): ?>
+                                <option value="<?= $m->id ?>"><?= esc($m->nombre) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <label class="form-label fs-xxs mb-1">Fecha de pago</label>
+                            <input type="date" class="form-control form-control-sm" name="pago_fecha" id="f_pago_fecha">
+                            <div class="text-muted fs-xxs mt-1" id="pagoResumen"></div>
+                        </div>
 
                         <button type="submit" class="btn btn-primary w-100 mt-3" id="btnGuardar">
                             <span class="spinner-border spinner-border-sm me-1 d-none" role="status"></span>
@@ -262,5 +240,5 @@
     <script>
         var CLIENTES = <?= json_encode($clientes) ?>;
     </script>
-    <script src="<?= base_url() ?>js/comprobantes_crear.js?v=2.2"></script>
+    <script src="<?= base_url() ?>js/comprobantes_crear.js?v=2.3"></script>
 <?= $this->endSection() ?>

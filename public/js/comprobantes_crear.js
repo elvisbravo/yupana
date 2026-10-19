@@ -150,45 +150,28 @@
         if (!periodoEditado && inputFecha.value) inputPeriodo.value = inputFecha.value.slice(0, 7);
     });
 
-    // Pago al crear: el monto propuesto es el total del comprobante mientras no se cambie a mano.
+    // Pago al crear: si el cliente ya pagó, se registra un pago por el total del comprobante (método y fecha).
     var chkPago = document.getElementById('f_registrar_pago');
     var panelPago = document.getElementById('pagoPanel');
-    var inputMontoPago = document.getElementById('f_pago_monto');
-    var montoPagoEditado = false;
-    inputMontoPago.addEventListener('input', function () { montoPagoEditado = true; });
     chkPago.addEventListener('change', function () {
         panelPago.style.display = chkPago.checked ? '' : 'none';
         if (chkPago.checked) {
             var fp = document.getElementById('f_pago_fecha');
             if (!fp.value) fp.value = fechaISO(new Date());
             fp.max = fechaISO(new Date());
-            montoPagoEditado = false;
-            sincronizarMontoPago(parseFloat(document.getElementById('f_total').value) || 0);
         }
-    });
-    function sincronizarMontoPago(total) {
-        if (chkPago && chkPago.checked && !montoPagoEditado) inputMontoPago.value = total > 0 ? total.toFixed(2) : '';
         actualizarPagoResumen();
-    }
+    });
 
-    // Línea de resumen bajo el interruptor "Ya pagó": método · fecha · monto.
-    function actualizarPagoResumen() {
+    function actualizarPagoResumen(totalActual) {
         var resumen = document.getElementById('pagoResumen');
         if (!resumen) return;
         if (!chkPago || !chkPago.checked) { resumen.textContent = ''; return; }
-        var metodo = document.getElementById('f_pago_metodo');
-        var nombre = metodo.value ? metodo.options[metodo.selectedIndex].textContent : 'Elija el método';
-        var fecha = document.getElementById('f_pago_fecha').value;
-        var partes = [nombre];
-        if (fecha) partes.push(fecha.split('-').reverse().join('-'));
-        if (inputMontoPago.value) partes.push(parseFloat(inputMontoPago.value).toFixed(2));
-        resumen.textContent = partes.join(' · ');
+        var total = totalActual !== undefined ? totalActual : (parseFloat(document.getElementById('f_total').value) || 0);
+        resumen.textContent = total > 0
+            ? 'Se registrará un pago por el total: ' + total.toFixed(2)
+            : 'Se registrará un pago por el total del comprobante.';
     }
-    ['f_pago_metodo', 'f_pago_fecha', 'f_pago_monto'].forEach(function (id) {
-        var el = document.getElementById(id);
-        el.addEventListener('input', actualizarPagoResumen);
-        el.addEventListener('change', actualizarPagoResumen);
-    });
 
     // Aviso del ambiente de la sede: en prueba nada tiene validez tributaria.
     function mostrarAmbiente(envio) {
@@ -522,7 +505,7 @@
             igv += Math.round(linea * tasaIgv) / 100;
         });
         var total = subtotal + igv;
-        sincronizarMontoPago(total);
+        actualizarPagoResumen(total);
         document.getElementById('igvLabel').textContent = tasaIgv;
         document.getElementById('resSubtotal').textContent = subtotal.toFixed(2);
         document.getElementById('resIgv').textContent = igv.toFixed(2);
@@ -617,7 +600,6 @@
         ocultarClienteCard();
         actualizarPagoResumen();
         periodoEditado = false;
-        montoPagoEditado = false;
         actualizarRangoFecha();
         // Reset items to one empty row
         itemsBody.innerHTML = '';
