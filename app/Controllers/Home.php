@@ -10,7 +10,7 @@ class Home extends BaseController
     {
         $db = \Config\Database::connect();
 
-        $totalClientes = $db->table('clientes')->where('estado', 'activo')->countAllResults();
+        $totalClientes = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->countAllResults();
 
         $contratosActivos = $db->table('contratos')->where('estado', 'activo')->countAllResults();
 
@@ -31,6 +31,7 @@ class Home extends BaseController
             ->select('clientes.*, regimenes_tributarios.nombre AS regimen_nombre')
             ->join('regimenes_tributarios', 'regimenes_tributarios.id = clientes.regimen_actual_id', 'left')
             ->where('clientes.estado', 'activo')
+            ->where('clientes.tipo', 'contable')
             ->orderBy('clientes.created_at', 'DESC')
             ->limit(6)
             ->get()->getResult();
@@ -39,6 +40,7 @@ class Home extends BaseController
             ->select('regimenes_tributarios.nombre, COUNT(*) AS total')
             ->join('regimenes_tributarios', 'regimenes_tributarios.id = clientes.regimen_actual_id', 'left')
             ->where('clientes.estado', 'activo')
+            ->where('clientes.tipo', 'contable')
             ->groupBy('clientes.regimen_actual_id')
             ->get()->getResult();
 

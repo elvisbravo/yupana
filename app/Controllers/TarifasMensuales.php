@@ -7,7 +7,7 @@ class TarifasMensuales extends BaseController
     public function index()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
         return view('tarifas_mensuales/index', $data);
     }
 

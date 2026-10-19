@@ -112,7 +112,7 @@ class FacturacionAutomatica extends BaseController
                    (fae.cliente_id IS NOT NULL) as excluido
             FROM clientes c
             LEFT JOIN facturacion_automatica_exclusiones fae ON fae.cliente_id = c.id
-            WHERE c.estado = 'activo'
+            WHERE c.estado = 'activo' AND c.tipo = 'contable'
             ORDER BY c.razon_social
         ")->getResult();
 

@@ -17,7 +17,7 @@ class ClienteModel extends Model
         'email', 'telefono', 'fecha_constitucion',
         'direccion', 'ubigeo_id', 'referencia',
         'regimen_actual_id', 'tipo_renta', 'presenta_balance', 'fecha_alta', 'fecha_baja',
-        'estado', 'motivo_baja', 'observaciones',
+        'estado', 'tipo', 'motivo_baja', 'observaciones',
         'usuario_registro_id', 'usuario_id_eliminado',
     ];
 

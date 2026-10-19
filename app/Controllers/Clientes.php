@@ -19,6 +19,11 @@ class Clientes extends BaseController
     {
         $db = \Config\Database::connect();
 
+        // Por defecto solo los clientes contables; "facturacion" son compradores registrados al emitirles un comprobante.
+        $tipo = $this->request->getGet('tipo');
+        $filtroTipo = in_array($tipo, ['facturacion', 'todos'], true) ? $tipo : 'contable';
+        $condicionTipo = $filtroTipo === 'todos' ? '' : ' AND c.tipo = ' . $db->escape($filtroTipo);
+
         $clientes = $db->query("
             SELECT c.*,
                 tm.monto AS tarifa_monto,
@@ -33,7 +38,7 @@ class Clientes extends BaseController
                         AND tm2.fecha_inicio <= CURDATE()
                         AND (tm2.fecha_fin IS NULL OR tm2.fecha_fin >= CURDATE())
                 )
-            WHERE c.estado = 'activo'
+            WHERE c.estado = 'activo'" . $condicionTipo . "
             ORDER BY c.created_at DESC
         ")->getResult();
 
@@ -46,6 +51,10 @@ class Clientes extends BaseController
         $data = [];
         foreach ($clientes as $c) {
             $nombre = esc($c->razon_social);
+            $esFacturacion = $c->tipo === 'facturacion';
+            if ($esFacturacion) {
+                $nombre .= ' <span class="badge badge-soft-info ms-1">Facturación</span>';
+            }
 
             $estados = ['activo' => 'success', 'inactivo' => 'secondary', 'suspendido' => 'warning', 'baja' => 'danger'];
             $estadoClase = $estados[$c->estado] ?? 'secondary';
@@ -60,7 +69,9 @@ class Clientes extends BaseController
                 . '<button class="btn btn-sm btn-soft-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i data-lucide="more-horizontal" style="width:14px;height:14px;"></i></button>'
                 . '<ul class="dropdown-menu dropdown-menu-end">'
                 . '<li><a class="dropdown-item editar-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="pencil" class="me-2" style="width:14px;height:14px;"></i>Editar</a></li>'
-                . '<li><a class="dropdown-item regimen-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="shield" class="me-2" style="width:14px;height:14px;"></i>Régimen Tributario</a></li>'
+                . ($esFacturacion
+                    ? '<li><a class="dropdown-item convertir-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="user-check" class="me-2" style="width:14px;height:14px;"></i>Convertir en cliente contable</a></li>'
+                    : '<li><a class="dropdown-item regimen-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="shield" class="me-2" style="width:14px;height:14px;"></i>Régimen Tributario</a></li>')
                 . '<li><hr class="dropdown-divider"></li>'
                 . '<li><a class="dropdown-item text-danger eliminar-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="trash-2" class="me-2" style="width:14px;height:14px;"></i>Eliminar</a></li>'
                 . '</ul></div>';
@@ -112,6 +123,18 @@ class Clientes extends BaseController
     {
         $model = new ClienteModel();
 
+        // Un RUC que ya existe como cliente de facturación se convierte, no se vuelve a crear.
+        $rucNuevo = trim((string) $this->request->getPost('ruc'));
+        if ($rucNuevo !== '') {
+            $existente = \Config\Database::connect()->table('clientes')->where('ruc', $rucNuevo)->get()->getRow();
+            if ($existente && $existente->tipo === 'facturacion') {
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'Este RUC ya está registrado como cliente de facturación (' . $existente->razon_social . '). Use el filtro "Facturación" y la acción "Convertir en cliente contable".',
+                ]);
+            }
+        }
+
         if (!$this->validate($model->validationRules, $model->validationMessages)) {
             return $this->response->setJSON([
                 'success' => false,
@@ -124,6 +147,7 @@ class Clientes extends BaseController
         $db->transStart();
 
         $data = $this->request->getPost();
+        unset($data['tipo']); // el tipo no se cambia desde el formulario
         $data['usuario_registro_id'] = session('user_id');
         $data['presenta_balance'] = $this->request->getPost('presenta_balance') ? 1 : 0;
         $model->save($data);
@@ -194,6 +218,7 @@ class Clientes extends BaseController
         $db->transStart();
 
         $data = $this->request->getPost();
+        unset($data['tipo']); // el tipo no se cambia desde el formulario
         $data['presenta_balance'] = $this->request->getPost('presenta_balance') ? 1 : 0;
         $model->update($id, $data);
 
@@ -238,6 +263,24 @@ class Clientes extends BaseController
             'success' => true,
             'message' => 'Cliente actualizado correctamente.',
         ]);
+    }
+
+    // Pasa un cliente de facturación (comprador registrado al emitirle un comprobante) a cliente contable.
+    public function convertir($id)
+    {
+        $model = new ClienteModel();
+        $cliente = $model->find($id);
+
+        if (!$cliente) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
+        if ($cliente->tipo === 'contable') {
+            return $this->response->setJSON(['success' => true, 'message' => 'El cliente ya es contable.']);
+        }
+
+        $model->update($id, ['tipo' => 'contable']);
+
+        return $this->response->setJSON(['success' => true, 'message' => 'Cliente convertido en cliente contable.']);
     }
 
     public function eliminar($id)

@@ -8,7 +8,7 @@ class Vencimientos extends BaseController
     {
         $db = \Config\Database::connect();
         $data['anios'] = $db->query("SELECT DISTINCT anio FROM vencimientos_renta ORDER BY anio DESC")->getResult();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
         return view('vencimientos/index', $data);
     }
 

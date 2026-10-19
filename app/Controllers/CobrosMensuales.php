@@ -7,7 +7,7 @@ class CobrosMensuales extends BaseController
     public function index()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
         $data['servicios'] = $db->table('servicios_contratados sc')
             ->select('sc.id, sc.cliente_id, ts.nombre as servicio_nombre')
             ->join('tipos_servicio ts', 'ts.id = sc.tipo_servicio_id')

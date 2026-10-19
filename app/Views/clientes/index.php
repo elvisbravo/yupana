@@ -14,9 +14,19 @@
             <h4 class="fw-bold">Clientes</h4>
             <p class="text-muted mb-0">Listado de clientes registrados</p>
         </div>
+        <div class="d-flex align-items-end gap-2">
+            <div>
+                <label class="form-label mb-0 fs-xxs">Mostrar</label>
+                <select class="form-select form-select-sm" id="filtroTipoCliente" style="width:170px;">
+                    <option value="contable">Clientes contables</option>
+                    <option value="facturacion">Solo facturación</option>
+                    <option value="todos">Todos</option>
+                </select>
+            </div>
         <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#clienteModal">
             <i data-lucide="plus" class="me-1" style="width: 18px; height: 18px;"></i> Nuevo Cliente
         </button>
+        </div>
     </div>
 </div>
 
@@ -292,5 +302,5 @@
     <script src="<?= base_url() ?>assets/plugins/datatables/jszip.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/buttons.html5.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/choices/choices.min.js"></script>
-    <script src="<?= base_url() ?>js/clientes.js?v=1.0"></script>
+    <script src="<?= base_url() ?>js/clientes.js?v=1.1"></script>
 <?= $this->endSection() ?>

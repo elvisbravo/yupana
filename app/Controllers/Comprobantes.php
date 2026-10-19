@@ -482,6 +482,7 @@ class Comprobantes extends BaseController
             'ubigeo_id' => !empty($data['ubigeo_id']) && $db->table('ubigeos')->where('id', $data['ubigeo_id'])->countAllResults() ? (int) $data['ubigeo_id'] : null,
             'fecha_alta' => date('Y-m-d'),
             'estado' => 'activo',
+            'tipo' => 'facturacion', // comprador registrado al emitirle un comprobante; no es cliente contable
             'usuario_registro_id' => session('user_id'),
         ];
 

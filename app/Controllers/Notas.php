@@ -29,7 +29,7 @@ class Notas extends BaseController
         $db = \Config\Database::connect();
         $data['titulo'] = $titulo;
         $data['tipo'] = $tipo;
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
         return view('notas/index', $data);
     }
 

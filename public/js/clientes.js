@@ -9,8 +9,15 @@
         return isNaN(n) ? 10 : n;
     };
 
+    var filtroTipo = document.getElementById('filtroTipoCliente');
+
     var tabla = new DataTable('#tablaClientes', {
-        ajax: '/clientes/listar',
+        ajax: function (data, cb) {
+            fetch('/clientes/listar?tipo=' + encodeURIComponent(filtroTipo.value))
+                .then(function (r) { return r.json(); })
+                .then(cb)
+                .catch(function () { cb({ data: [] }); });
+        },
         responsive: true,
         order: [[0, 'asc']],
         pageLength: 25,
@@ -154,6 +161,21 @@
                     bsModal.show();
                 });
         }
+    });
+
+    filtroTipo.addEventListener('change', function () { tabla.ajax.reload(); });
+
+    // Cliente de facturación (comprador registrado al emitirle un comprobante) -> cliente contable
+    document.querySelector('#tablaClientes tbody').addEventListener('click', function (e) {
+        var conv = e.target.closest('.convertir-cliente');
+        if (!conv) return;
+        e.preventDefault();
+        if (!confirm('¿Convertir este cliente en cliente contable? Pasará a aparecer en todos los módulos contables.')) return;
+        fetch('/clientes/convertir/' + conv.getAttribute('data-id'), { method: 'POST' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.success) { tabla.ajax.reload(); } else { alert(res.message); }
+            });
     });
 
     document.querySelector('#tablaClientes tbody').addEventListener('click', function (e) {

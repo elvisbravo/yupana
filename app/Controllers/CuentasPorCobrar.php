@@ -19,7 +19,7 @@ class CuentasPorCobrar extends BaseController
         $ambiente = $this->ambienteSunat();
 
         $sql = "
-            SELECT cl.id, cl.ruc, cl.razon_social, c.moneda,
+            SELECT cl.id, cl.ruc, cl.razon_social, cl.tipo, c.moneda,
                    SUM(c.total - COALESCE(p.pagado, 0) > 0.005) AS facturas_pendientes,
                    SUM(c.total) AS facturado,
                    SUM(COALESCE(p.pagado, 0)) AS pagado,
@@ -41,7 +41,9 @@ class CuentasPorCobrar extends BaseController
         ";
         $params = [$ambiente];
         $sql .= ' AND c.tipo_envio_sunat = ?';
-        $sql .= ' GROUP BY cl.id, cl.ruc, cl.razon_social, c.moneda';
+        // Los clientes de facturación (compradores ocasionales) solo figuran mientras tengan saldo pendiente.
+        $sql .= ' GROUP BY cl.id, cl.ruc, cl.razon_social, cl.tipo, c.moneda';
+        $sql .= " HAVING cl.tipo = 'contable' OR saldo > 0.005";
         $sql .= ' ORDER BY saldo DESC, cl.razon_social';
 
         $rows = $db->query($sql, $params)->getResult();
@@ -51,7 +53,7 @@ class CuentasPorCobrar extends BaseController
         $sinFacturas = $db->query("
             SELECT cl.id, cl.ruc, cl.razon_social
             FROM clientes cl
-            WHERE cl.estado = 'activo'" . ($conFacturas ? ' AND cl.id NOT IN (' . implode(',', $conFacturas) . ')' : '') . "
+            WHERE cl.estado = 'activo' AND cl.tipo = 'contable'" . ($conFacturas ? ' AND cl.id NOT IN (' . implode(',', $conFacturas) . ')' : '') . "
             ORDER BY cl.razon_social
         ")->getResult();
 
@@ -59,7 +61,7 @@ class CuentasPorCobrar extends BaseController
         foreach ($rows as $r) {
             $dias = $r->mas_antigua ? (int) floor((time() - strtotime($r->mas_antigua)) / 86400) : null;
             $data[] = [
-                esc($r->razon_social),
+                esc($r->razon_social) . ($r->tipo === 'facturacion' ? ' <span class="badge badge-soft-info ms-1">Facturación</span>' : ''),
                 $r->ruc ?? '—',
                 $this->periodosAdeudados($r->periodos_adeudados),
                 (int) $r->facturas_pendientes,

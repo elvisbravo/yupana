@@ -7,7 +7,7 @@ class Direcciones extends BaseController
     public function index()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
         $data['tipos'] = $db->table('tipos_direccion')->where('activo', 1)->orderBy('nombre')->get()->getResult();
         $data['ubigeos'] = $db->table('ubigeos')->where('activo', 1)->orderBy('departamento, provincia, distrito')->get()->getResult();
         return view('direcciones/index', $data);

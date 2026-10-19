@@ -160,6 +160,7 @@ $routes->get('/clientes/listar', 'Clientes::listar');
 $routes->get('/clientes/obtener/(:num)', 'Clientes::obtener/$1');
 $routes->post('/clientes/guardar', 'Clientes::guardar');
 $routes->post('/clientes/actualizar/(:num)', 'Clientes::actualizar/$1');
+$routes->post('/clientes/convertir/(:num)', 'Clientes::convertir/$1');
 $routes->get('/clientes/eliminar/(:num)', 'Clientes::eliminar/$1');
 
 $routes->get('/clientes/contactos', 'Contactos::index');

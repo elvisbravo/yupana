@@ -9,7 +9,7 @@ class Tareas extends BaseController
         $db = \Config\Database::connect();
         $data['titulo'] = $titulo;
         $data['filtro'] = $filtro;
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
         $data['usuarios'] = $db->table('usuarios')->where('estado', 'activo')->orderBy('nombres')->get()->getResult();
         return view('tareas/index', $data);
     }

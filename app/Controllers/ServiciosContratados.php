@@ -7,7 +7,7 @@ class ServiciosContratados extends BaseController
     public function index()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
         $data['tipos'] = $db->table('tipos_servicio')->where('activo', 1)->orderBy('nombre')->get()->getResult();
         return view('servicios_contratados/index', $data);
     }
