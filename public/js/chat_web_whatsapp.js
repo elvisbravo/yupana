@@ -2,7 +2,7 @@
     var config = JSON.parse(document.getElementById('chatConfigData').textContent || '{}');
     var BASE = (config.baseUrl || '') + '/chat-web-whatsapp';
     var POLL_MS = 3000;
-    var COLORES = ['primary', 'success', 'info', 'warning', 'danger', 'secondary'];
+    var PALETA = ['#1f9d8b', '#c0752b', '#7a5fb0', '#3b82a6', '#c2548f', '#5b8a3a', '#6b7c93', '#b5483f'];
 
     var chats = [];
     var activeId = null;
@@ -21,7 +21,7 @@
     var elHeaderName = document.getElementById('chatHeaderName');
     var elHeaderStatus = document.getElementById('chatHeaderStatus');
     var elHeaderActions = document.getElementById('chatHeaderActions');
-    var elTransfer = document.getElementById('chatTransferSelect');
+    var elTransferMenu = document.getElementById('chatTransferMenu');
     var elCerrarBtn = document.getElementById('chatCerrarBtn');
     var elLecturasBtn = document.getElementById('chatLecturasBtn');
     var elInput = document.getElementById('chatMessageInput');
@@ -72,7 +72,31 @@
     }
 
     function color(id) {
-        return COLORES[Number(id) % COLORES.length];
+        return PALETA[Number(id) % PALETA.length];
+    }
+
+    // Etiqueta del día para los separadores: Hoy, Ayer, "lunes 19 de octubre" o dd/mm/aaaa.
+    function claveDia(s) {
+        var d = parseFecha(s);
+        if (!d || isNaN(d)) return '';
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function etiquetaDia(s) {
+        var d = parseFecha(s);
+        if (!d || isNaN(d)) return '';
+        var hoy = new Date();
+        if (d.toDateString() === hoy.toDateString()) return 'Hoy';
+        var ayer = new Date(hoy); ayer.setDate(hoy.getDate() - 1);
+        if (d.toDateString() === ayer.toDateString()) return 'Ayer';
+        if (d.getFullYear() === hoy.getFullYear()) {
+            return d.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+        }
+        return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+    }
+
+    function diaHtml(s) {
+        return '<div class="wa-day"><span>' + escapeHtml(etiquetaDia(s)) + '</span></div>';
     }
 
     function parseFecha(s) {
@@ -125,34 +149,35 @@
 
     function chatItemHtml(c) {
         var nombre = nombreChat(c);
-        var col = color(c.id);
         var noLeidos = Number(c.no_leidos) || 0;
-        var etiqueta = '';
+
+        // Línea inferior: quién atiende el chat (y si no está vinculado a un cliente).
+        var atiende;
         if (c.estado_chat === 'cerrado') {
-            etiqueta = '<span class="badge bg-secondary-subtle text-secondary ms-1">Cerrado</span>';
+            atiende = 'Cerrado';
         } else if (!c.agente_id) {
-            etiqueta = '<span class="badge bg-warning-subtle text-warning ms-1">Sin asignar</span>';
-        } else if (Number(c.agente_id) !== Number(config.usuarioId) && c.agente_nombre) {
-            etiqueta = '<span class="badge bg-info-subtle text-info ms-1 text-truncate" style="max-width:90px;">' + escapeHtml(c.agente_nombre) + '</span>';
+            atiende = 'Sin asignar';
+        } else if (Number(c.agente_id) === Number(config.usuarioId)) {
+            atiende = 'Asignado: tú';
+        } else {
+            atiende = 'Asignado: ' + (c.agente_nombre || '');
         }
+        if (!c.cliente_id) atiende += ' · Sin cliente vinculado';
 
         return '' +
-            '<a href="javascript:void(0);" class="list-group-item list-group-item-action chat-contact-item d-flex align-items-center gap-2 py-3' +
+            '<a href="javascript:void(0);" class="wa-row chat-contact-item' +
                 (String(c.id) === String(activeId) ? ' active' : '') + '" data-contact-id="' + c.id + '">' +
-                '<span class="avatar-lg flex-shrink-0">' +
-                    '<span class="avatar-title bg-' + col + '-subtle text-' + col + ' rounded-circle fw-semibold">' + escapeHtml(iniciales(nombre)) + '</span>' +
-                '</span>' +
-                '<span class="flex-grow-1 overflow-hidden">' +
-                    '<span class="d-flex justify-content-between align-items-center">' +
-                        '<span class="fw-semibold text-body text-truncate">' + escapeHtml(nombre) + '</span>' +
-                        '<span class="fs-xxs text-muted flex-shrink-0 ms-1">' + escapeHtml(fechaCorta(c.ultimo_mensaje_at)) + '</span>' +
+                '<span class="wa-av lg" style="background:' + color(c.id) + ';">' + escapeHtml(iniciales(nombre)) + '</span>' +
+                '<span class="wa-row-main">' +
+                    '<span class="wa-row-l1">' +
+                        '<span class="wa-name">' + escapeHtml(nombre) + '</span>' +
+                        '<span class="wa-time' + (noLeidos > 0 ? ' wa-unread' : '') + '">' + escapeHtml(fechaCorta(c.ultimo_mensaje_at)) + '</span>' +
                     '</span>' +
-                    '<span class="d-flex justify-content-between align-items-center">' +
-                        '<span class="fs-xs text-muted text-truncate">' + escapeHtml(c.ultimo_mensaje || 'No hay mensajes aún') + '</span>' +
-                        '<span class="d-flex align-items-center flex-shrink-0">' + etiqueta +
-                            (noLeidos > 0 ? '<span class="badge rounded-pill bg-success ms-1">' + noLeidos + '</span>' : '') +
-                        '</span>' +
+                    '<span class="wa-row-l2">' +
+                        '<span class="wa-preview">' + escapeHtml(c.ultimo_mensaje || 'No hay mensajes aún') + '</span>' +
+                        (noLeidos > 0 ? '<span class="wa-badge">' + noLeidos + '</span>' : '') +
                     '</span>' +
+                    '<span class="wa-agent text-truncate">' + escapeHtml(atiende) + '</span>' +
                 '</span>' +
             '</a>';
     }
@@ -166,10 +191,10 @@
         if (!chats.length) {
             var num = numeroDeBusqueda();
             elList.innerHTML = num
-                ? '<a href="javascript:void(0);" class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-3" id="chatIniciarNumero">' +
-                      '<i data-lucide="message-square-plus" class="text-primary" style="width:18px;height:18px;"></i>' +
+                ? '<a href="javascript:void(0);" class="wa-row align-items-center" id="chatIniciarNumero">' +
+                      '<i data-lucide="message-square-plus" style="width:20px;height:20px;color:var(--wa-green);"></i>' +
                       '<span>Iniciar chat con <strong>+' + escapeHtml(num.length === 9 ? '51' + num : num) + '</strong></span></a>'
-                : '<div class="text-center text-muted fs-sm p-4">' +
+                : '<div class="wa-note">' +
                       (busqueda ? 'No se encontraron chats' : 'No hay conversaciones todavía') + '</div>';
             icons();
             return;
@@ -214,18 +239,18 @@
 
     function ticksHtml(m) {
         if (m.direccion !== 'saliente') return '';
-        var estilo = 'width:14px;height:14px;vertical-align:-2px;';
+        var estilo = 'width:16px;height:16px;';
         var ack = Number(m.ack) || 0;
 
         if (m.estado_envio === 'error' || ack < 0) {
-            return '<i data-lucide="alert-triangle" class="ms-1 text-danger" title="' + escapeHtml(m.error || 'Error al enviar') + '" style="' + estilo + '"></i>';
+            return '<i data-lucide="alert-triangle" class="text-danger" title="' + escapeHtml(m.error || 'Error al enviar') + '" style="' + estilo + '"></i>';
         }
-        if (ack >= 3) return '<i data-lucide="check-check" class="ms-1" title="Leído" style="' + estilo + 'color:#4fc3f7;"></i>';
-        if (ack === 2) return '<i data-lucide="check-check" class="ms-1" title="Entregado" style="' + estilo + '"></i>';
+        if (ack >= 3) return '<i data-lucide="check-check" title="Leído" style="' + estilo + 'color:#53bdeb;"></i>';
+        if (ack === 2) return '<i data-lucide="check-check" title="Entregado" style="' + estilo + '"></i>';
         if (ack === 1 || m.estado_envio === 'enviado' || (!m.estado_envio && m.origen !== 'chat_web')) {
-            return '<i data-lucide="check" class="ms-1" title="Enviado" style="' + estilo + '"></i>';
+            return '<i data-lucide="check" title="Enviado" style="' + estilo + '"></i>';
         }
-        return '<i data-lucide="clock" class="ms-1" title="Pendiente de envío" style="' + estilo + '"></i>';
+        return '<i data-lucide="clock" title="Pendiente de envío" style="' + estilo + '"></i>';
     }
 
     function mediaHtml(m) {
@@ -244,8 +269,9 @@
             if (!comoDocumento && /^video\//.test(f.mimetype)) {
                 return '<video controls preload="none" src="' + url + '" class="chat-media-img mb-1"></video>';
             }
-            return '<a href="' + url + '" target="_blank" class="d-inline-flex align-items-center gap-1 mb-1">' +
-                '<i data-lucide="file-text" style="width:16px;height:16px;"></i>' + escapeHtml(f.nombre_archivo || 'Archivo') + '</a>';
+            return '<a href="' + url + '" target="_blank" class="wa-file">' +
+                '<i data-lucide="file-text" style="width:22px;height:22px;"></i>' +
+                '<span class="text-truncate">' + escapeHtml(f.nombre_archivo || 'Archivo') + '</span></a>';
         }).join('');
     }
 
@@ -263,24 +289,31 @@
         var esSticker = m.tipo === 'sticker' && (m.media || []).length > 0;
 
         return '' +
-            '<div class="d-flex ' + (isOut ? 'justify-content-end' : 'justify-content-start') + '" data-msg-id="' + m.id + '">' +
-                '<div class="chat-bubble ' + (isOut ? 'outgoing' : 'incoming') +
-                    (esSticker ? ' chat-bubble-sticker' : (isOut ? ' bg-primary-subtle' : ' bg-light')) + ' px-3 py-2">' +
-                    (autor ? '<div class="chat-autor">' + escapeHtml(autor) + '</div>' : '') +
+            '<div class="wa-msg ' + (isOut ? 'out' : 'in') + '" data-msg-id="' + m.id + '">' +
+                '<div class="wa-bubble' + (esSticker ? ' sticker' : '') + '">' +
+                    (autor ? '<div class="wa-autor">' + escapeHtml(autor) + '</div>' : '') +
                     mediaHtml(m) +
-                    (m.cuerpo ? '<div style="white-space:pre-wrap;">' + escapeHtml(m.cuerpo) + '</div>' : '') +
-                    (sinTexto ? '<div class="fst-italic text-muted">[' + escapeHtml(m.tipo || 'mensaje') + ']</div>' : '') +
-                    '<div class="fs-xxs text-muted text-end mt-1"><span class="chat-msg-hora">' + escapeHtml(fechaCorta(m.fecha_mensaje)) + '</span>' +
-                        '<span class="chat-msg-ticks">' + ticksHtml(m) + '</span></div>' +
+                    (m.cuerpo ? '<span style="white-space:pre-wrap;">' + escapeHtml(m.cuerpo) + '</span>' : '') +
+                    (sinTexto ? '<span class="fst-italic" style="color:var(--wa-sub);">[' + escapeHtml(m.tipo || 'mensaje') + ']</span>' : '') +
+                    '<span class="wa-meta"><span class="chat-msg-hora">' + escapeHtml(hora(m.fecha_mensaje)) + '</span>' +
+                        '<span class="chat-msg-ticks d-inline-flex">' + ticksHtml(m) + '</span></span>' +
                 '</div>' +
             '</div>';
     }
 
     function renderVacio() {
-        elMessages.className = 'h-100 d-flex flex-column align-items-center justify-content-center text-muted p-3';
+        elMessages.className = 'wa-empty';
         elMessages.innerHTML =
-            '<i data-lucide="message-circle" style="width:42px;height:42px;" class="mb-2 opacity-50"></i>' +
+            '<i data-lucide="message-circle" style="width:42px;height:42px;opacity:.45;"></i>' +
             '<span class="fs-sm">No hay mensajes aún, escribe el primero</span>';
+    }
+
+    function renderSinChat() {
+        elMessages.className = 'wa-empty';
+        elMessages.innerHTML =
+            '<i data-lucide="message-circle" style="width:56px;height:56px;opacity:.45;"></i>' +
+            '<div class="wa-empty-title">Chat WhatsApp</div>' +
+            '<span class="fs-sm">Selecciona un chat para ver la conversación</span>';
     }
 
     function agregarMensajes(mensajes, reemplazar) {
@@ -292,15 +325,31 @@
                 icons();
                 return;
             }
-            elMessages.className = 'p-3 d-flex flex-column gap-2';
-            elMessages.innerHTML = mensajes.map(bubbleHtml).join('');
+            elMessages.className = 'wa-msgs';
+            var diaActual = '';
+            elMessages.innerHTML = mensajes.map(function (m) {
+                var clave = claveDia(m.fecha_mensaje);
+                var separador = '';
+                if (clave !== diaActual) {
+                    diaActual = clave;
+                    separador = diaHtml(m.fecha_mensaje);
+                }
+                return separador + bubbleHtml(m);
+            }).join('');
+            elMessages.dataset.ultimoDia = diaActual;
         } else if (mensajes.length) {
             if (!elMessages.querySelector('[data-msg-id]')) {
-                elMessages.className = 'p-3 d-flex flex-column gap-2';
+                elMessages.className = 'wa-msgs';
                 elMessages.innerHTML = '';
+                elMessages.dataset.ultimoDia = '';
             }
             mensajes.forEach(function (m) {
                 if (!elMessages.querySelector('[data-msg-id="' + m.id + '"]')) {
+                    var clave = claveDia(m.fecha_mensaje);
+                    if (clave !== (elMessages.dataset.ultimoDia || '')) {
+                        elMessages.insertAdjacentHTML('beforeend', diaHtml(m.fecha_mensaje));
+                        elMessages.dataset.ultimoDia = clave;
+                    }
                     elMessages.insertAdjacentHTML('beforeend', bubbleHtml(m));
                 }
             });
@@ -352,8 +401,13 @@
     }
 
     function marcarLeidoEnLista(id) {
-        var item = elList.querySelector('.chat-contact-item[data-contact-id="' + id + '"] .badge.bg-success');
-        if (item) item.remove();
+        var fila = elList.querySelector('.chat-contact-item[data-contact-id="' + id + '"]');
+        if (fila) {
+            var badge = fila.querySelector('.wa-badge');
+            if (badge) badge.remove();
+            var tiempo = fila.querySelector('.wa-time');
+            if (tiempo) tiempo.classList.remove('wa-unread');
+        }
         chats.forEach(function (c) { if (String(c.id) === String(id)) c.no_leidos = 0; });
     }
 
@@ -367,9 +421,8 @@
     function renderHeader() {
         if (!activeChat) return;
         var nombre = nombreChat(activeChat);
-        var col = color(activeChat.id);
         elHeaderAvatar.textContent = iniciales(nombre);
-        elHeaderAvatar.className = 'avatar-title bg-' + col + '-subtle text-' + col + ' rounded-circle fw-semibold';
+        elHeaderAvatar.style.background = color(activeChat.id);
         elHeaderName.textContent = nombre;
 
         var partes = [];
@@ -380,12 +433,14 @@
         elHeaderStatus.textContent = partes.join(' · ');
 
         elHeaderActions.classList.remove('d-none');
-        if (elTransfer && document.activeElement !== elTransfer) {
-            elTransfer.value = activeChat.agente_id ? String(activeChat.agente_id) : '';
+        if (elTransferMenu) {
+            var asignado = activeChat.agente_id ? String(activeChat.agente_id) : '';
+            elTransferMenu.querySelectorAll('[data-agente]').forEach(function (it) {
+                it.classList.toggle('active', String(it.dataset.agente) === asignado);
+            });
         }
         elCerrarBtn.title = activeChat.estado_chat === 'cerrado' ? 'Reabrir chat' : 'Cerrar chat';
-        elCerrarBtn.classList.toggle('btn-soft-success', activeChat.estado_chat === 'cerrado');
-        elCerrarBtn.classList.toggle('btn-soft-secondary', activeChat.estado_chat !== 'cerrado');
+        elCerrarBtn.classList.toggle('is-closed', activeChat.estado_chat === 'cerrado');
 
         var escribir = puedeEscribir();
         elInput.disabled = !escribir;
@@ -401,12 +456,13 @@
         elHeaderActions.classList.add('d-none');
         elHeaderName.innerHTML = '&nbsp;';
         elHeaderStatus.innerHTML = '&nbsp;';
-        elHeaderAvatar.textContent = '--';
+        elHeaderAvatar.textContent = '';
+        elHeaderAvatar.style.background = '';
         elInput.disabled = true;
         elSendBtn.disabled = true;
         elAdjuntarBtn.disabled = true;
         limpiarAdjuntos();
-        renderVacio();
+        renderSinChat();
         icons();
     }
 
@@ -419,7 +475,7 @@
             item.classList.toggle('active', String(item.dataset.contactId) === String(id));
         });
 
-        elMessages.className = 'h-100 d-flex align-items-center justify-content-center text-muted p-3';
+        elMessages.className = 'wa-empty';
         elMessages.innerHTML = '<span class="fs-sm">Cargando...</span>';
         renderHeader();
         cargarMensajes(true);
@@ -637,11 +693,12 @@
         cargarChats();
     });
 
-    if (elTransfer) {
-        elTransfer.addEventListener('change', function () {
-            if (activeId === null) return;
+    if (elTransferMenu) {
+        elTransferMenu.addEventListener('click', function (e) {
+            var opcion = e.target.closest('[data-agente]');
+            if (!opcion || activeId === null) return;
             var id = activeId;
-            post(BASE + '/chats/' + id + '/transferir', { usuario_id: elTransfer.value })
+            post(BASE + '/chats/' + id + '/transferir', { usuario_id: opcion.dataset.agente })
                 .then(function (data) {
                     if (id === activeId) { activeChat = data.chat; renderHeader(); }
                     cargarChats();
