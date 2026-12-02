@@ -243,6 +243,7 @@
         document.getElementById('f_razon_social').value = data.razon_social || '';
         document.getElementById('f_nombre_comercial').value = data.nombre_comercial || '';
         document.getElementById('f_email').value = data.email || '';
+        document.getElementById('f_fecha_alta').value = (data.fecha_alta || '').slice(0, 10);
         document.getElementById('f_telefono').value = data.telefono || '';
         document.getElementById('f_direccion').value = data.direccion || '';
         document.getElementById('f_referencia').value = data.referencia || '';

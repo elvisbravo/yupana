@@ -205,6 +205,8 @@ class Clientes extends BaseController
 
         $rules = $model->validationRules;
         $rules['ruc'] = 'permit_empty|exact_length[11]|is_unique[clientes.ruc,id,' . $id . ']';
+        // Al editar, la fecha de alta no es obligatoria: si llega vacía se conserva la guardada.
+        $rules['fecha_alta'] = 'permit_empty|valid_date';
 
         if (!$this->validate($rules, $model->validationMessages)) {
             return $this->response->setJSON([
@@ -217,10 +219,30 @@ class Clientes extends BaseController
         $db = \Config\Database::connect();
         $db->transStart();
 
+        // Solo se actualizan los campos que el formulario muestra al editar. Régimen, tipo de renta, balance
+        // y tarifa van ocultos (y vacíos) en ese modo: se cambian desde sus propias opciones.
         $data = $this->request->getPost();
-        unset($data['tipo']); // el tipo no se cambia desde el formulario
-        $data['presenta_balance'] = $this->request->getPost('presenta_balance') ? 1 : 0;
-        $model->update($id, $data);
+        $editables = ['ruc', 'razon_social', 'nombre_comercial', 'email', 'telefono', 'fecha_alta',
+            'direccion', 'ubigeo_id', 'referencia', 'observaciones'];
+        $update = array_intersect_key($data, array_flip($editables));
+        if (empty($update['fecha_alta'])) {
+            unset($update['fecha_alta']);
+        }
+        if (array_key_exists('ubigeo_id', $update) && $update['ubigeo_id'] === '') {
+            $update['ubigeo_id'] = null;
+        }
+        if (!empty($data['regimen_actual_id'])) {
+            $update['regimen_actual_id'] = $data['regimen_actual_id'];
+        }
+        // Ya se validó arriba con las reglas de edición (RUC único excluyendo a este cliente).
+        if ($update && $model->skipValidation(true)->update($id, $update) === false) {
+            $db->transRollback();
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'No se pudo actualizar el cliente.',
+                'errors'  => $model->errors(),
+            ]);
+        }
 
         $monto = $this->request->getPost('monto_mensual');
         $fechaInicio = $this->request->getPost('tarifa_fecha_inicio');
