@@ -38,8 +38,13 @@ class ApiFacturacion extends BaseController
 
     public function generar()
     {
+        // Generar decenas de comprobantes con PDF (y su envío) supera el tiempo normal de una petición.
+        set_time_limit(0);
+        ignore_user_abort(true);
+
         $db = \Config\Database::connect();
         $body = $this->request->getJSON(true) ?? [];
+        $hoy = (new \DateTime('now', new \DateTimeZone('America/Lima')))->format('Y-m-d');
         $periodo = $body['periodo'] ?? (new \DateTime('now', new \DateTimeZone('America/Lima')))->format('Y-m');
 
         if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periodo)) {
@@ -68,14 +73,44 @@ class ApiFacturacion extends BaseController
         $sede = $db->table('sedes')->where('id', $cfg->sede_id)->get()->getRow();
         $tipoEnvio = $sede->tipo_envio ?? 'prueba';
 
-        // Opcionales (por defecto, comportamiento del cron): no enviar a SUNAT y evaluar la tarifa
-        // al fin del período (útil para facturar períodos pasados, cuando las tarifas empezaron a mitad de mes).
+        // enviar_sunat=false: solo crea los comprobantes; el envío se hace luego por tandas (enviar-pendientes).
         $enviarSunat = filter_var($body['enviar_sunat'] ?? true, FILTER_VALIDATE_BOOLEAN);
-        $tarifaAlFin = ($body['tarifa_vigente_al'] ?? 'inicio') === 'fin';
+
+        // La tarifa se evalúa al fin del período: se factura a los clientes cuya tarifa empieza dentro del mes.
+        // tarifa_vigente_al=inicio vuelve a la regla anterior (vigente el día 1).
+        $tarifaAlInicio = ($body['tarifa_vigente_al'] ?? 'fin') === 'inicio';
+        $periodoInicio = $tarifaAlInicio ? $periodo . '-01' : date('Y-m-t', strtotime($periodo . '-01'));
+
+        // Fecha de emisión: el día configurado del período (no el día en que se ejecuta), o fecha_emision explícita.
+        $fechaEmision = (string) ($body['fecha_emision'] ?? $this->fechaEmisionDelPeriodo((string) $cfg->dias_generacion, $periodo, $hoy));
+        if (!\DateTime::createFromFormat('Y-m-d', $fechaEmision) || substr($fechaEmision, 0, 7) !== $periodo) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'codigo' => 'FECHA_INVALIDA',
+                'message' => "La fecha de emisión ({$fechaEmision}) debe ser un día del período {$periodo}.",
+            ]);
+        }
+
+        // SUNAT: la factura se informa dentro de los 3 días calendario siguientes a su emisión (boleta: 7).
+        $diasPlazo = $tipo->codigo === '03' ? 7 : 3;
+        $fechaMinima = (new \DateTime($hoy))->modify("-{$diasPlazo} days")->format('Y-m-d');
+        if ($fechaEmision > $hoy) {
+            return $this->response->setStatusCode(409)->setJSON([
+                'success' => false,
+                'codigo' => 'FECHA_FUTURA',
+                'message' => "La fecha de emisión configurada para {$periodo} ({$fechaEmision}) aún no llega.",
+            ]);
+        }
+        if ($fechaEmision < $fechaMinima) {
+            return $this->response->setStatusCode(409)->setJSON([
+                'success' => false,
+                'codigo' => 'FUERA_DE_PLAZO',
+                'message' => "La fecha de emisión {$fechaEmision} está fuera del plazo de SUNAT ({$diasPlazo} días): ya no se puede emitir con esa fecha.",
+            ]);
+        }
 
         // Clientes activos con una tarifa mensual vigente a nivel de cliente (servicio_contratado_id IS NULL)
         // para el periodo que se está facturando (no necesariamente la más reciente creada).
-        $periodoInicio = $tarifaAlFin ? date('Y-m-t', strtotime($periodo . '-01')) : $periodo . '-01';
         $clientes = $db->query("
             SELECT DISTINCT c.id, c.ruc, c.razon_social, tm.monto
             FROM clientes c
@@ -183,8 +218,6 @@ class ApiFacturacion extends BaseController
             $numero = (int) $correlativo->correlativo_actual;
             $db->query('UPDATE correlativos SET correlativo_actual = correlativo_actual + 1 WHERE id = ?', [$correlativo->id]);
 
-            $fechaEmision = (new \DateTime('now', new \DateTimeZone('America/Lima')))->format('Y-m-d');
-
             $db->table('comprobantes_emitidos')->insert([
                 'cliente_id' => $cliente->id,
                 'sede_id' => $cfg->sede_id,
@@ -238,19 +271,105 @@ class ApiFacturacion extends BaseController
             ];
         }
 
-        $db->table('configuracion_facturacion_automatica')->where('id', 1)->update([
-            'ultimo_periodo_generado' => $periodo,
-            'ultima_ejecucion' => date('Y-m-d H:i:s'),
-        ]);
+        $actualizacion = ['ultima_ejecucion' => date('Y-m-d H:i:s')];
+        if (!$cfg->ultimo_periodo_generado || $periodo > $cfg->ultimo_periodo_generado) {
+            $actualizacion['ultimo_periodo_generado'] = $periodo;
+        }
+        $db->table('configuracion_facturacion_automatica')->where('id', 1)->update($actualizacion);
 
         return $this->response->setJSON([
             'success' => true,
             'periodo' => $periodo,
+            'fecha_emision' => $fechaEmision,
             'generados' => count($generados),
             'omitidos' => count($omitidos),
             'detalle_generados' => $generados,
             'detalle_omitidos' => $omitidos,
         ]);
+    }
+
+    /**
+     * Envía a SUNAT los comprobantes pendientes del ambiente de la sede, por tandas (limite, por defecto 20).
+     * Solo toma los que aún están dentro del plazo de SUNAT (3 días facturas y notas, 7 boletas).
+     * Se puede llamar varias veces: cada llamada continúa con los que quedan.
+     */
+    public function enviarPendientes()
+    {
+        set_time_limit(0);
+        ignore_user_abort(true);
+
+        $db = \Config\Database::connect();
+        $body = $this->request->getJSON(true) ?? [];
+        $limite = max(1, min(50, (int) ($body['limite'] ?? 20)));
+        $hoy = (new \DateTime('now', new \DateTimeZone('America/Lima')))->format('Y-m-d');
+
+        $cfg = $db->table('configuracion_facturacion_automatica')->where('id', 1)->get()->getRow();
+        $sede = $cfg ? $db->table('sedes')->where('id', $cfg->sede_id)->get()->getRow() : null;
+        $tipoEnvio = $sede->tipo_envio ?? 'prueba';
+
+        $condicion = "
+            FROM comprobantes_emitidos c
+            JOIN tipos_comprobante tc ON tc.id = c.tipo_comprobante_id
+            WHERE c.estado_sunat = 'pendiente' AND c.tipo_envio_sunat = ?
+              AND tc.codigo IN ('01', '03', '07')
+              AND c.fecha_emision <= ?
+              AND c.fecha_emision >= DATE_SUB(?, INTERVAL IF(tc.codigo = '03', 7, 3) DAY)
+        ";
+        $params = [$tipoEnvio, $hoy, $hoy];
+
+        $ids = array_column($db->query("SELECT c.id {$condicion} ORDER BY c.id LIMIT {$limite}", $params)->getResultArray(), 'id');
+
+        $conteo = ['aceptado' => 0, 'rechazado' => 0, 'pendiente' => 0];
+        $detalle = [];
+        foreach ($ids as $id) {
+            $r = (new \App\Libraries\SunatClient())->enviar((int) $id);
+            $estado = $r['estado_sunat'] ?? 'pendiente';
+            $clave = in_array($estado, ['aceptado', 'rechazado'], true) ? $estado : 'pendiente';
+            $conteo[$clave]++;
+            $c = $db->query('SELECT serie, numero FROM comprobantes_emitidos WHERE id = ?', [$id])->getRow();
+            $detalle[] = [
+                'id' => (int) $id,
+                'comprobante' => $c ? numero_comprobante($c->serie, $c->numero) : (string) $id,
+                'estado_sunat' => $estado,
+                'mensaje' => $r['mensaje'] ?? null,
+            ];
+        }
+
+        $restantes = (int) $db->query("SELECT COUNT(*) AS n {$condicion}", $params)->getRow()->n;
+
+        return $this->response->setJSON([
+            'success' => true,
+            'ambiente' => $tipoEnvio,
+            'enviados' => count($ids),
+            'aceptados' => $conteo['aceptado'],
+            'rechazados' => $conteo['rechazado'],
+            'sin_respuesta' => $conteo['pendiente'],
+            'restantes' => $restantes,
+            'detalle' => $detalle,
+        ]);
+    }
+
+    /**
+     * Fecha de emisión de un período: el día configurado de ese mes (ajustado al último día si el mes es más corto).
+     * Con varios días configurados, el más reciente que ya llegó; si ninguno llegó, el primero.
+     */
+    private function fechaEmisionDelPeriodo(string $diasConfigurados, string $periodo, string $hoy): string
+    {
+        $ultimoDia = (int) date('t', strtotime($periodo . '-01'));
+        $dias = array_filter(array_map('intval', explode(',', $diasConfigurados)), fn ($d) => $d >= 1 && $d <= 31);
+        if (!$dias) {
+            $dias = [1];
+        }
+
+        $fechas = array_values(array_unique(array_map(
+            fn ($d) => sprintf('%s-%02d', $periodo, min($d, $ultimoDia)),
+            $dias
+        )));
+        sort($fechas);
+
+        $alcanzadas = array_filter($fechas, fn ($f) => $f <= $hoy);
+
+        return $alcanzadas ? max($alcanzadas) : $fechas[0];
     }
 
     public function pendientesWhatsapp()
@@ -266,6 +385,7 @@ class ApiFacturacion extends BaseController
             FROM comprobantes_emitidos c
             LEFT JOIN clientes cl ON cl.id = c.cliente_id
             WHERE c.enviado_whatsapp = 'NO'
+              AND c.estado_sunat = 'aceptado' -- solo comprobantes ya aceptados por SUNAT
             ORDER BY c.fecha_emision ASC, c.id ASC
         ")->getResult();
 
