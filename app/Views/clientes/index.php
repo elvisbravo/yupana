@@ -364,6 +364,7 @@
     <script src="<?= base_url() ?>assets/plugins/choices/choices.min.js"></script>
     <script src="<?= base_url() ?>js/clientes.js?v=1.3"></script>
     <?php if ($puedeVerClaves): ?>
-    <script src="<?= base_url() ?>js/claves-sol.js?v=1.2"></script>
+    <script src="<?= base_url() ?>js/entrar-sol.js?v=1.0"></script>
+    <script src="<?= base_url() ?>js/claves-sol.js?v=1.3"></script>
     <?php endif; ?>
 <?= $this->endSection() ?>

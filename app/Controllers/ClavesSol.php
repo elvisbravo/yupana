@@ -10,12 +10,12 @@ class ClavesSol extends BaseController
 {
     public const ROLES = ['ADMIN', 'SOCIO', 'CONTADOR'];
 
-    /** ¿El rol de la sesión puede ver y cambiar claves? */
-    public static function autorizado(): bool
+    /** ¿El rol de la sesión está entre los indicados? Por defecto, los que ven y cambian claves. */
+    public static function autorizado(array $roles = self::ROLES): bool
     {
         $rol = \Config\Database::connect()->table('roles')->select('codigo')->where('id', (int) session('rol_id'))->get()->getRow();
 
-        return $rol && in_array($rol->codigo, self::ROLES, true);
+        return $rol && in_array($rol->codigo, $roles, true);
     }
 
     /** Datos para la ventana. Nunca incluye la clave. */

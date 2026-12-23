@@ -302,6 +302,17 @@ $routes->post('/chat-web-whatsapp/chats/(:num)/cerrar', 'ChatWhatsapp::cerrar/$1
 $routes->get('/chat-web-whatsapp/chats/(:num)/lecturas', 'ChatWhatsapp::lecturas/$1');
 $routes->get('/chat-web-whatsapp/media/(:num)', 'ChatWhatsapp::media/$1');
 
+$routes->get('/buzon-sunat', 'BuzonSunat::index');
+$routes->get('/buzon-sunat/listar', 'BuzonSunat::listar');
+$routes->post('/buzon-sunat/atender/(:num)', 'BuzonSunat::atender/$1');
+
+// Robot del buzón SOL (proyecto yupana-buzon)
+$routes->group('api/buzon', ['filter' => 'buzontoken'], function ($routes) {
+    $routes->get('clientes', 'ApiBuzon::clientes');
+    $routes->post('clientes/(:num)/clave', 'ApiBuzon::clave/$1');
+    $routes->post('clientes/(:num)/resultado', 'ApiBuzon::resultado/$1');
+});
+
 $routes->group('api/whatsapp', ['filter' => 'apitoken'], function ($routes) {
     $routes->post('webhook', 'ApiWhatsapp::webhook');
     $routes->get('salientes', 'ApiWhatsapp::salientes');

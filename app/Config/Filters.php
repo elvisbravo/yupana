@@ -36,6 +36,7 @@ class Filters extends BaseFilters
         'performance'   => PerformanceMetrics::class,
         'auth'          => \App\Filters\AuthFilter::class,
         'apitoken'      => \App\Filters\ApiTokenFilter::class,
+        'buzontoken'    => \App\Filters\BuzonTokenFilter::class,
     ];
 
     /**
@@ -74,7 +75,7 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
-            'auth' => ['except' => ['/login', '/logout', '/', '/contacto/guardar', 'api/facturacion/*', 'api/whatsapp/*', 'verificar', 'verificar/*']],
+            'auth' => ['except' => ['/login', '/logout', '/', '/contacto/guardar', 'api/facturacion/*', 'api/whatsapp/*', 'api/buzon/*', 'verificar', 'verificar/*']],
             // 'honeypot',
             // 'csrf',
             // 'invalidchars',

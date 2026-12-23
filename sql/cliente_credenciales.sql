@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS cliente_credenciales_accesos (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     cliente_id INT UNSIGNED NOT NULL,
     tipo VARCHAR(20) NOT NULL DEFAULT 'sol',
-    accion ENUM('ver','copiar','crear','editar','ingresar') NOT NULL,
+    accion ENUM('ver','copiar','crear','editar','ingresar','robot') NOT NULL,
     usuario_id INT UNSIGNED DEFAULT NULL,
     ip VARCHAR(45) DEFAULT NULL,
     created_at DATETIME NOT NULL,
@@ -26,6 +26,6 @@ CREATE TABLE IF NOT EXISTS cliente_credenciales_accesos (
     KEY idx_cliente (cliente_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Para quien ya habia creado la tabla sin la accion 'ingresar' (Entrar a SOL).
+-- Para quien ya habia creado la tabla sin las acciones 'ingresar' (Entrar a SOL) y 'robot' (buzon SOL).
 ALTER TABLE cliente_credenciales_accesos
-    MODIFY accion ENUM('ver','copiar','crear','editar','ingresar') NOT NULL;
+    MODIFY accion ENUM('ver','copiar','crear','editar','ingresar','robot') NOT NULL;
