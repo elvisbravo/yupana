@@ -107,7 +107,11 @@
         var opcion = e.target.closest('.entrar-sol-cliente');
         if (!opcion) return;
         e.preventDefault();
-        entrarASol(opcion.getAttribute('data-id')).catch(function (err) { alert(err.message); });
+        if (opcion.dataset.ocupado) return; // un doble clic abriría dos pestañas de SUNAT
+        opcion.dataset.ocupado = '1';
+        entrarASol(opcion.getAttribute('data-id'))
+            .catch(function (err) { alert(err.message); })
+            .finally(function () { setTimeout(function () { delete opcion.dataset.ocupado; }, 2000); });
     });
 
     document.getElementById('cs_entrar').addEventListener('click', function () {

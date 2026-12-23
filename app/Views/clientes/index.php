@@ -34,7 +34,7 @@
     <div class="col-12">
         <div class="card">
             <div class="card-body">
-                <table id="tablaClientes" data-tables="basic" class="table table-striped dt-responsive align-middle mb-0">
+                <table id="tablaClientes" data-ver-sol="<?= $puedeVerClaves ? '1' : '0' ?>" data-tables="basic" class="table table-striped dt-responsive align-middle mb-0">
                     <thead class="thead-sm text-uppercase fs-xxs">
                         <tr>
                             <th>RUC</th>
@@ -43,6 +43,7 @@
                             <th>Tarifa Actual</th>
                             <th>Régimen</th>
                             <th>Estado</th>
+                            <th>SOL</th>
                             <th style="width: 70px;">Acción</th>
                         </tr>
                     </thead>
@@ -361,8 +362,8 @@
     <script src="<?= base_url() ?>assets/plugins/datatables/jszip.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/buttons.html5.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/choices/choices.min.js"></script>
-    <script src="<?= base_url() ?>js/clientes.js?v=1.2"></script>
+    <script src="<?= base_url() ?>js/clientes.js?v=1.3"></script>
     <?php if ($puedeVerClaves): ?>
-    <script src="<?= base_url() ?>js/claves-sol.js?v=1.1"></script>
+    <script src="<?= base_url() ?>js/claves-sol.js?v=1.2"></script>
     <?php endif; ?>
 <?= $this->endSection() ?>

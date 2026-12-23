@@ -64,10 +64,6 @@ class Clientes extends BaseController
                 $nombre .= ' <span class="badge badge-soft-info ms-1">Facturación</span>';
             }
 
-            if ($puedeVerClaves && !$esFacturacion && !isset($conClave[$c->id])) {
-                $nombre .= ' <i class="ti ti-lock-off text-warning ms-1" title="Sin clave SOL registrada"></i>';
-            }
-
             $estados = ['activo' => 'success', 'inactivo' => 'secondary', 'suspendido' => 'warning', 'baja' => 'danger'];
             $estadoClase = $estados[$c->estado] ?? 'secondary';
             $estadoHtml = '<span class="badge badge-soft-' . $estadoClase . '">' . ucfirst($c->estado) . '</span>';
@@ -94,6 +90,11 @@ class Clientes extends BaseController
                 . '<li><a class="dropdown-item text-danger eliminar-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="trash-2" class="me-2" style="width:14px;height:14px;"></i>Eliminar</a></li>'
                 . '</ul></div>';
 
+            // Columna SOL: el botón aparece solo si hay clave registrada; vacío significa que falta.
+            $solHtml = $puedeVerClaves && !$esFacturacion && isset($conClave[$c->id])
+                ? '<button type="button" class="btn btn-sm btn-soft-success text-nowrap entrar-sol-cliente" data-id="' . $c->id . '" title="Entrar a SUNAT SOL"><i class="ti ti-login me-1"></i>Entrar</button>'
+                : '';
+
             $data[] = [
                 $c->ruc ?: '—',
                 $nombre,
@@ -101,6 +102,7 @@ class Clientes extends BaseController
                 $tarifaHtml,
                 esc($mapa[$c->regimen_actual_id] ?? '—'),
                 $estadoHtml,
+                $solHtml,
                 $acciones,
                 $c->id,
             ];

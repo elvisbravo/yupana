@@ -39,10 +39,14 @@
             { data: 3 },
             { data: 4 },
             { data: 5 },
-            { data: 6, orderable: false },
+            // Columna SOL: visible solo para quienes pueden usar las claves.
+            { data: 6, visible: document.getElementById('tablaClientes').dataset.verSol === '1', responsivePriority: 2 },
+            { data: 7, orderable: false, responsivePriority: 3 },
         ],
         columnDefs: [
-            { targets: 6, className: 'text-end' },
+            { targets: 6, className: 'text-center' },
+            { targets: 7, className: 'text-end' },
+            { targets: 0, responsivePriority: 1 },
         ],
         language: {
             paginate: {
