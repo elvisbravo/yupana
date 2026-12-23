@@ -14,6 +14,7 @@
     <script src="assets/js/config.js"></script>
     <link href="assets/css/vendors.min.css" rel="stylesheet" type="text/css">
     <link href="assets/css/app.min.css" rel="stylesheet" type="text/css">
+    <link href="css/tipografia.css?v=1.0" rel="stylesheet" type="text/css">
     <script src="assets/plugins/lucide/lucide.min.js"></script>
 
     <style>
@@ -22,7 +23,7 @@
             width: auto;
         }
         .auth-brand .logo-text {
-            font-size: 1.5rem;
+            font-size: 24px;
             letter-spacing: 1px;
         }
         .card {
@@ -32,7 +33,7 @@
         .btn-primary {
             border-radius: 8px;
             padding: 12px 0;
-            font-size: 0.95rem;
+            font-size: 14px;
             transition: all 0.3s ease;
         }
         .btn-primary:hover {
@@ -42,11 +43,11 @@
         .form-control {
             border-radius: 8px;
             padding: 10px 14px;
-            font-size: 0.9rem;
+            font-size: 14px;
         }
         .form-label {
             font-weight: 600;
-            font-size: 0.85rem;
+            font-size: 14px;
             margin-bottom: 6px;
         }
         .auth-box {

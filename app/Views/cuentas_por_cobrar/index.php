@@ -15,7 +15,7 @@
         <div class="d-flex align-items-end gap-3 flex-wrap">
             <div>
                 <label class="form-label mb-0 fs-xxs">Total por cobrar</label>
-                <p class="fw-bold fs-4 mb-0 text-danger" id="totalPorCobrar">—</p>
+                <p class="fw-bold fs-4 mb-0 text-danger font-monospace" id="totalPorCobrar">—</p>
             </div>
         </div>
     </div>

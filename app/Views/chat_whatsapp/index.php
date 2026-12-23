@@ -57,7 +57,7 @@
         align-items: center;
         gap: 8px;
         padding: 6px 14px;
-        font-size: 12.5px;
+        font-size: 12px;
         background: var(--wa-alert-bg);
         color: var(--wa-alert);
         flex-shrink: 0;
@@ -146,7 +146,7 @@
 
     .wa-chips a {
         display: block;
-        font-size: 13px;
+        font-size: 14px;
         padding: 4px 12px;
         border-radius: 16px;
         background: var(--wa-pill);
@@ -172,11 +172,11 @@
     .wa-row.active { background: var(--wa-sel); }
     .wa-row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; justify-content: center; }
     .wa-row-l1, .wa-row-l2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .wa-name { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wa-name { font-weight: 500; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .wa-time { font-size: 12px; color: var(--wa-sub); flex-shrink: 0; }
     .wa-time.wa-unread { color: var(--wa-green); font-weight: 500; }
-    .wa-preview { font-size: 13.5px; color: var(--wa-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .wa-agent { font-size: 11px; color: var(--wa-sub); opacity: .85; margin-top: 1px; }
+    .wa-preview { font-size: 14px; color: var(--wa-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wa-agent { font-size: 12px; color: var(--wa-sub); opacity: .85; margin-top: 1px; }
 
     .wa-badge {
         background: var(--wa-green);
@@ -193,11 +193,11 @@
         flex-shrink: 0;
     }
 
-    .wa-note { text-align: center; color: var(--wa-sub); font-size: 13px; padding: 28px 16px; }
+    .wa-note { text-align: center; color: var(--wa-sub); font-size: 14px; padding: 28px 16px; }
 
     .chat-main { background: var(--wa-wall); min-width: 0; }
 
-    .wa-head .wa-sub { font-size: 12.5px; color: var(--wa-sub); }
+    .wa-head .wa-sub { font-size: 12px; color: var(--wa-sub); }
 
     .wa-head .wa-av:empty { visibility: hidden; }
 
@@ -250,17 +250,17 @@
         box-shadow: 0 1px .5px rgba(11, 20, 26, .13);
         word-break: break-word;
         line-height: 1.4;
-        font-size: 14.2px;
+        font-size: 14px;
     }
 
     .wa-msg.in .wa-bubble { background: var(--wa-in); border-top-left-radius: 0; }
     .wa-msg.out .wa-bubble { background: var(--wa-out); border-top-right-radius: 0; }
-    .wa-bubble .wa-autor { font-size: 12.5px; font-weight: 600; color: var(--wa-author); margin-bottom: 1px; }
+    .wa-bubble .wa-autor { font-size: 12px; font-weight: 600; color: var(--wa-author); margin-bottom: 1px; }
 
     .wa-meta {
         float: right;
         margin: 6px 0 0 12px;
-        font-size: 11px;
+        font-size: 12px;
         color: var(--wa-sub);
         display: inline-flex;
         align-items: center;
@@ -310,7 +310,7 @@
         border-radius: 8px;
         height: 40px;
         padding: 0 14px;
-        font-size: 15px;
+        font-size: 16px;
         min-width: 0;
     }
 

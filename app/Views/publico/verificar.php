@@ -11,13 +11,14 @@
     <script src="<?= base_url() ?>assets/js/config.js"></script>
     <link href="<?= base_url() ?>assets/css/vendors.min.css" rel="stylesheet" type="text/css">
     <link href="<?= base_url() ?>assets/css/app.min.css" rel="stylesheet" type="text/css">
+    <link href="<?= base_url() ?>css/tipografia.css?v=1.0" rel="stylesheet" type="text/css">
     <script src="<?= base_url() ?>assets/plugins/lucide/lucide.min.js"></script>
 
     <style>
         .auth-brand img { max-height: 60px; width: auto; }
         .card { border: none; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08); }
         .auth-box { min-height: 100vh; }
-        #resultado .badge { font-size: 0.85rem; }
+        #resultado .badge { font-size: 14px; }
     </style>
 </head>
 
@@ -104,6 +105,7 @@
 
 <script src="<?= base_url() ?>assets/js/vendors.min.js"></script>
 <script src="<?= base_url() ?>assets/js/app.js"></script>
+<script src="<?= base_url() ?>js/tipografia.js?v=1.0"></script>
 <script src="<?= base_url() ?>js/verificar.js"></script>
 
 </body>

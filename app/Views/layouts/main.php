@@ -22,6 +22,7 @@
 
     <!-- App css -->
     <link href="<?= base_url() ?>assets/css/app.min.css" rel="stylesheet" type="text/css">
+    <link href="<?= base_url() ?>css/tipografia.css?v=1.0" rel="stylesheet" type="text/css">
 
     <script src="<?= base_url() ?>assets/plugins/lucide/lucide.min.js"></script>
 
@@ -72,6 +73,7 @@
 
     <!-- App js -->
     <script src="<?= base_url() ?>assets/js/app.js"></script>
+    <script src="<?= base_url() ?>js/tipografia.js?v=1.0"></script>
 
     <?= $this->renderSection('scripts') ?>
 

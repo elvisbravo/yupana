@@ -17,7 +17,7 @@
                     <i data-lucide="users" class="fs-24 text-primary"></i>
                 </div>
                 <div>
-                    <h3 class="fw-bold mb-0"><?= $totalClientes ?></h3>
+                    <h3 class="fw-bold mb-0 font-monospace"><?= $totalClientes ?></h3>
                     <p class="text-muted mb-0">Clientes Registrados</p>
                 </div>
             </div>
@@ -30,7 +30,7 @@
                     <i data-lucide="file-text" class="fs-24 text-success"></i>
                 </div>
                 <div>
-                    <h3 class="fw-bold mb-0"><?= $contratosActivos ?></h3>
+                    <h3 class="fw-bold mb-0 font-monospace"><?= $contratosActivos ?></h3>
                     <p class="text-muted mb-0">Contratos Activos</p>
                 </div>
             </div>
@@ -43,7 +43,7 @@
                     <i data-lucide="clock" class="fs-24 text-warning"></i>
                 </div>
                 <div>
-                    <h3 class="fw-bold mb-0">S/ <?= $cobrosPendientes ?></h3>
+                    <h3 class="fw-bold mb-0 font-monospace">S/ <?= $cobrosPendientes ?></h3>
                     <p class="text-muted mb-0">Cobros Pendientes</p>
                 </div>
             </div>
@@ -56,7 +56,7 @@
                     <i data-lucide="wallet" class="fs-24 text-info"></i>
                 </div>
                 <div>
-                    <h3 class="fw-bold mb-0">S/ <?= $recaudadoMes ?></h3>
+                    <h3 class="fw-bold mb-0 font-monospace">S/ <?= $recaudadoMes ?></h3>
                     <p class="text-muted mb-0">Recaudado este Mes</p>
                 </div>
             </div>

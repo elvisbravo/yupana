@@ -144,7 +144,7 @@
                 <div class="card">
                     <div class="card-body">
                         <div class="text-muted fs-xxs">Se emitirá como</div>
-                        <div class="fs-4 fw-bold mb-3" id="serieNumeroLabel">—</div>
+                        <div class="fs-4 fw-bold mb-3 font-monospace" id="serieNumeroLabel">—</div>
 
                         <label class="form-label fs-xxs mb-1">Tipo de IGV</label>
                         <select class="form-select form-select-sm mb-3" name="tasa_igv" id="f_tipo_igv">
@@ -159,7 +159,7 @@
                             <span>IGV (<span id="igvLabel">0</span>%)</span><span id="resIgv">0.00</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-baseline border-top mt-2 pt-2">
-                            <span>Total</span><span class="fs-3 fw-bold" id="resTotal">0.00</span>
+                            <span>Total</span><span class="fs-3 fw-bold font-monospace" id="resTotal">0.00</span>
                         </div>
 
                         <div class="form-check form-switch mt-3">

@@ -15,11 +15,11 @@
         <div class="d-flex align-items-end gap-3">
             <div>
                 <label class="form-label mb-0 fs-xxs">Monto Total</label>
-                <p class="fw-bold fs-4 mb-0" id="montoTotalGenerado">—</p>
+                <p class="fw-bold fs-4 mb-0 font-monospace" id="montoTotalGenerado">—</p>
             </div>
             <div>
                 <label class="form-label mb-0 fs-xxs">Por Cobrar</label>
-                <p class="fw-bold fs-4 mb-0 text-danger" id="saldoTotalGenerado">—</p>
+                <p class="fw-bold fs-4 mb-0 text-danger font-monospace" id="saldoTotalGenerado">—</p>
             </div>
             <div>
                 <label class="form-label mb-0 fs-xxs">Período</label>
@@ -71,5 +71,5 @@
     <script src="<?= base_url() ?>assets/plugins/datatables/dataTables.responsive.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/responsive.bootstrap5.min.js"></script>
     <script src="<?= base_url() ?>js/comprobante_pagos.js?v=1.0"></script>
-    <script src="<?= base_url() ?>js/facturacion_automatica_generadas.js?v=1.7"></script>
+    <script src="<?= base_url() ?>js/facturacion_automatica_generadas.js?v=1.8"></script>
 <?= $this->endSection() ?>

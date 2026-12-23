@@ -63,7 +63,7 @@
 
                     <div class="mb-2">
                         <label class="form-label">Nota <span class="text-danger">*</span></label>
-                        <textarea class="form-control" name="nota" id="f_nota" rows="5" style="font-size:0.875rem;"></textarea>
+                        <textarea class="form-control" name="nota" id="f_nota" rows="5"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">

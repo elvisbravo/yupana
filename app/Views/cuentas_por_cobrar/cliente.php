@@ -20,7 +20,7 @@
                 <small class="text-muted d-block">Pagado</small><span class="fw-bold text-success"><?= $simbolos[$moneda] ?? $moneda ?> <?= number_format($r['pagado'], 2) ?></span>
             </div>
             <div class="text-end">
-                <small class="text-muted d-block">Saldo</small><span class="fw-bold fs-4 text-danger"><?= $simbolos[$moneda] ?? $moneda ?> <?= number_format($r['saldo'], 2) ?></span>
+                <small class="text-muted d-block">Saldo</small><span class="fw-bold fs-4 text-danger font-monospace"><?= $simbolos[$moneda] ?? $moneda ?> <?= number_format($r['saldo'], 2) ?></span>
             </div>
             <?php endforeach; ?>
         </div>

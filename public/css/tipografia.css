@@ -1,0 +1,48 @@
+/* Tipografía de Yupana. Se carga después de app.min.css y manda sobre todos los temas de la plantilla.
+   Geist: todo el texto. Geist Mono: códigos y números (clase font-monospace, ver js/tipografia.js).
+   Escala: 12 notas | 14 general | 16 destacado | 18-20 subtítulos | 24 títulos de página y cifras. */
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..700&display=swap");
+
+:root,
+html[data-skin] {
+    --ins-font-sans-serif: "Geist", sans-serif;
+    --ins-font-monospace: "Geist Mono", Consolas, monospace;
+    --ins-font-size-xxs: 12px;
+    --ins-font-size-xs: 12px;
+    --ins-font-size-sm: 14px;
+    --ins-font-size-base: 0.875rem;
+    --ins-font-size-md: 14px;
+    --ins-font-size-lg: 16px;
+    --ins-font-size-xl: 18px;
+    --ins-font-size-xxl: 20px;
+    --ins-body-font-size: 0.875rem;
+    --ins-sidenav-item-font-size: 0.875rem;
+    --ins-sidenav-sub-item-font-size: 0.875rem;
+}
+
+h1, .h1, h2, .h2, h3, .h3 { font-size: 24px; }
+h4, .h4 { font-size: 18px; }
+h4.fw-bold { font-size: 24px; } /* título de cada página */
+h5, .h5, .card .card-title { font-size: 16px; }
+h6, .h6 { font-size: 14px; }
+.fs-1, .fs-2, .fs-3, .fs-4 { font-size: 24px !important; }
+.fs-5 { font-size: 16px !important; }
+.fs-6 { font-size: 14px !important; }
+
+small, .small, .form-text, .figure-caption, .valid-feedback, .invalid-feedback,
+.side-nav .side-nav-title, .choices__list--multiple .choices__item,
+.notification-item .notification-badge { font-size: 12px; }
+.badge { --ins-badge-font-size: 12px; }
+.progress, .progress-stacked { --ins-progress-font-size: 12px; }
+
+.btn, .btn-sm, .btn-group-sm > .btn { --ins-btn-font-size: 14px; }
+.btn-lg, .btn-group-lg > .btn { --ins-btn-font-size: 16px; }
+.form-control-lg, .form-select-lg { font-size: 16px; }
+
+/* Códigos y números */
+code, kbd, pre, samp { font-size: inherit; }
+input[type=number],
+input:is([name=ruc], [name=dni], [name=serie], [name=numero], [name=codigo], [name=telefono], [name=ubigeo_id],
+    [name^=monto], [name^=correlativo], [name^=numero_], #n_ruc, #cs_ruc, #f_ruc, #f_empresa_ruc) {
+    font-family: var(--ins-font-monospace);
+}
