@@ -14,6 +14,7 @@ $routes->get('/verificar', 'Verificacion::index');
 $routes->post('/verificar/consultar', 'Verificacion::consultar');
 
 $routes->get('/home', 'Home::index');
+$routes->addRedirect('/dashboard', '/home');
 
 $routes->get('/servicios', 'ServiciosContratados::index');
 $routes->get('/servicios/contratados', 'ServiciosContratados::index');

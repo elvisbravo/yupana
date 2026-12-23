@@ -94,7 +94,7 @@
                     <div class="card">
                         <div class="card-body p-4 p-sm-5">
                             <div class="auth-brand text-center mb-4">
-                                <a href="index.html" class="d-inline-block">
+                                <a href="<?= base_url() ?>" class="d-inline-block">
                                     <span class="d-flex flex-column align-items-center gap-2">
                                         <img src="img/yupana_logo.png" alt="Group Yupana">
                                     </span>
