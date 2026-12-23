@@ -2,7 +2,7 @@
 
 namespace App\Controllers;
 
-/** Vista general del buzón SOL de los clientes. Los datos los trae el robot (proyecto yupana-buzon). */
+/** Buzón SOL de los clientes. Los datos los trae el robot (proyecto yupana-buzon). */
 class BuzonSunat extends BaseController
 {
     private const ROLES = ['ADMIN', 'SOCIO', 'CONTADOR', 'ASISTENTE'];
@@ -24,64 +24,59 @@ class BuzonSunat extends BaseController
         'error' => 'Falló la revisión. Se intentará en la próxima.',
     ];
 
+    /** Clientes con su resumen; al entrar a uno se ven sus notificaciones y mensajes. */
     public function index()
     {
         if (!ClavesSol::autorizado(self::ROLES)) {
-            return redirect()->to('/dashboard');
+            return redirect()->to('/home');
         }
-        $clientes = \Config\Database::connect()->query("
-            SELECT DISTINCT c.id, c.razon_social FROM clientes c
-            JOIN sunat_notificaciones n ON n.cliente_id = c.id
-            WHERE c.estado = 'activo' ORDER BY c.razon_social
-        ")->getResult();
+        $clientes = $this->clientes();
 
-        return view('buzon_sunat/index', ['clientes' => $clientes, 'puedeEntrar' => ClavesSol::autorizado()]);
+        return view('buzon_sunat/index', [
+            'clientes' => $clientes,
+            'totales' => [
+                'todos' => count($clientes),
+                'urgentes' => count(array_filter($clientes, fn ($c) => $c->urgentes > 0)),
+                'novedades' => count(array_filter($clientes, fn ($c) => $c->nuevas > 0)),
+                'sin_revisar' => count(array_filter($clientes, fn ($c) => $c->motivo !== null)),
+            ],
+        ]);
     }
 
-    public function listar()
+    public function cliente($id)
+    {
+        if (!ClavesSol::autorizado(self::ROLES)) {
+            return redirect()->to('/home');
+        }
+        $cliente = $this->clientes((int) $id)[0] ?? null;
+        if (!$cliente) {
+            return redirect()->to('/buzon-sunat');
+        }
+
+        return view('buzon_sunat/cliente', [
+            'cliente' => $cliente,
+            'puedeEntrar' => $cliente->tiene_clave && ClavesSol::autorizado(),
+        ]);
+    }
+
+    public function listar($clienteId)
     {
         if ($error = $this->rechazo()) {
             return $error;
         }
-        $db = \Config\Database::connect();
-        $estado = $this->request->getGet('estado');
-        $bandeja = $this->request->getGet('bandeja');
-        $clienteId = (int) $this->request->getGet('cliente');
-
-        $consulta = $db->table('sunat_notificaciones n')
-            ->select("n.id, n.cliente_id, n.bandeja, n.fecha, n.asunto, n.etiqueta, n.estado, n.atendida_at, c.razon_social, c.ruc,
-                TRIM(CONCAT(COALESCE(u.nombres, ''), ' ', COALESCE(u.apellidos, ''))) AS atendida_por, cr.id IS NOT NULL AS tiene_clave", false)
+        $filas = \Config\Database::connect()->table('sunat_notificaciones n')
+            ->select("n.id, n.bandeja, n.fecha, n.asunto, n.etiqueta, n.estado, n.atendida_at,
+                TRIM(CONCAT(COALESCE(u.nombres, ''), ' ', COALESCE(u.apellidos, ''))) AS atendida_por", false)
             ->join('clientes c', "c.id = n.cliente_id AND c.estado = 'activo'")
             ->join('usuarios u', 'u.id = n.atendida_por', 'left')
-            ->join('cliente_credenciales cr', "cr.cliente_id = c.id AND cr.tipo = 'sol'", 'left');
-        if ($estado !== 'todas') {
-            $consulta->where('n.estado', $estado === 'atendida' ? 'atendida' : 'nueva');
-        }
-        if (in_array($bandeja, ['mensajes', 'notificaciones'], true)) {
-            $consulta->where('n.bandeja', $bandeja);
-        }
-        if ($clienteId) {
-            $consulta->where('n.cliente_id', $clienteId);
-        }
-        $filas = $consulta->orderBy('n.fecha', 'DESC')->get()->getResult();
+            ->where('n.cliente_id', (int) $clienteId)
+            ->orderBy('n.fecha', 'DESC')->orderBy('n.id', 'DESC')
+            ->get()->getResult();
         foreach ($filas as $f) {
             $f->urgente = $this->esUrgente($f);
-            $f->tiene_clave = (bool) $f->tiene_clave;
         }
 
-        $nuevas = $db->query("
-            SELECT n.asunto, n.etiqueta FROM sunat_notificaciones n
-            JOIN clientes c ON c.id = n.cliente_id AND c.estado = 'activo'
-            WHERE n.estado = 'nueva'
-        ")->getResult();
-
-        return $this->json([
-            'data' => $filas,
-            'nuevas' => count($nuevas),
-            'urgentes' => count(array_filter($nuevas, fn ($n) => $this->esUrgente($n))),
-            'sin_revisar' => $this->sinRevisar(),
-            'ultima_revision' => $db->query('SELECT MAX(created_at) AS f FROM sunat_revisiones')->getRow()->f,
-        ]);
+        return $this->json(['data' => $filas]);
     }
 
     /** Marca como atendida, o la devuelve a nueva si se marcó por error. */
@@ -107,34 +102,60 @@ class BuzonSunat extends BaseController
         return $this->json(['success' => true]);
     }
 
-    // Clientes con clave cuya última revisión falló, quedó incompleta, es antigua o no existe.
-    private function sinRevisar(): array
+    // Clientes con clave SOL o con avisos guardados: primero los urgentes, luego los que tienen novedades.
+    private function clientes(?int $id = null): array
     {
-        $clientes = \Config\Database::connect()->query("
-            SELECT c.id, c.razon_social, r.resultado, r.created_at
+        $db = \Config\Database::connect();
+        $clientes = $db->query("
+            SELECT c.id, c.razon_social, c.ruc, cr.id IS NOT NULL AS tiene_clave, r.resultado, r.created_at AS revisado_at
             FROM clientes c
-            JOIN cliente_credenciales cr ON cr.cliente_id = c.id AND cr.tipo = 'sol'
+            LEFT JOIN cliente_credenciales cr ON cr.cliente_id = c.id AND cr.tipo = 'sol'
             LEFT JOIN sunat_revisiones r ON r.id = (SELECT MAX(r2.id) FROM sunat_revisiones r2 WHERE r2.cliente_id = c.id)
-            WHERE c.estado = 'activo' AND c.tipo = 'contable'
+            WHERE c.estado = 'activo'
+                AND ((cr.id IS NOT NULL AND c.tipo = 'contable')
+                    OR EXISTS (SELECT 1 FROM sunat_notificaciones n WHERE n.cliente_id = c.id))
+                " . ($id ? 'AND c.id = ' . $id : '') . "
             ORDER BY c.razon_social
         ")->getResult();
 
-        $limite = date('Y-m-d H:i:s', time() - self::HORAS_VIGENCIA * 3600);
-        $pendientes = [];
-        foreach ($clientes as $c) {
-            if (!$c->resultado) {
-                $motivo = 'Todavía no se ha revisado.';
-            } elseif ($c->resultado !== 'ok') {
-                $motivo = self::MOTIVOS[$c->resultado] ?? self::MOTIVOS['error'];
-            } elseif ($c->created_at < $limite) {
-                $motivo = 'La última revisión es del ' . date('d/m/Y H:i', strtotime($c->created_at)) . '.';
-            } else {
-                continue;
-            }
-            $pendientes[] = ['id' => (int) $c->id, 'cliente' => $c->razon_social, 'motivo' => $motivo];
+        $nuevas = [];
+        $consulta = $db->table('sunat_notificaciones')->select('cliente_id, bandeja, asunto, etiqueta')->where('estado', 'nueva');
+        if ($id) {
+            $consulta->where('cliente_id', $id);
+        }
+        foreach ($consulta->get()->getResult() as $n) {
+            $nuevas[$n->cliente_id][] = $n;
         }
 
-        return $pendientes;
+        $limite = date('Y-m-d H:i:s', time() - self::HORAS_VIGENCIA * 3600);
+        foreach ($clientes as $c) {
+            $suyas = $nuevas[$c->id] ?? [];
+            $c->tiene_clave = (bool) $c->tiene_clave;
+            $c->nuevas = count($suyas);
+            $c->urgentes = count(array_filter($suyas, fn ($n) => $this->esUrgente($n)));
+            $c->notificaciones = count(array_filter($suyas, fn ($n) => $n->bandeja === 'notificaciones'));
+            $c->mensajes = $c->nuevas - $c->notificaciones;
+            $c->motivo = $this->motivoSinRevisar($c, $limite);
+        }
+        usort($clientes, fn ($a, $b) => [$b->urgentes > 0, $b->nuevas > 0, $b->motivo !== null] <=> [$a->urgentes > 0, $a->nuevas > 0, $a->motivo !== null]);
+
+        return $clientes;
+    }
+
+    // Por qué no se puede confiar en que el buzón esté al día; null si la última revisión fue completa y reciente.
+    private function motivoSinRevisar(object $c, string $limite): ?string
+    {
+        if (!$c->tiene_clave) {
+            return 'Ya no tiene clave SOL registrada. Agrégala en Clientes.';
+        }
+        if (!$c->resultado) {
+            return 'Todavía no se ha revisado.';
+        }
+        if ($c->resultado !== 'ok') {
+            return self::MOTIVOS[$c->resultado] ?? self::MOTIVOS['error'];
+        }
+
+        return $c->revisado_at < $limite ? 'La última revisión es antigua.' : null;
     }
 
     private function esUrgente(object $n): bool

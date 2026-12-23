@@ -303,7 +303,8 @@ $routes->get('/chat-web-whatsapp/chats/(:num)/lecturas', 'ChatWhatsapp::lecturas
 $routes->get('/chat-web-whatsapp/media/(:num)', 'ChatWhatsapp::media/$1');
 
 $routes->get('/buzon-sunat', 'BuzonSunat::index');
-$routes->get('/buzon-sunat/listar', 'BuzonSunat::listar');
+$routes->get('/buzon-sunat/(:num)', 'BuzonSunat::cliente/$1');
+$routes->get('/buzon-sunat/listar/(:num)', 'BuzonSunat::listar/$1');
 $routes->post('/buzon-sunat/atender/(:num)', 'BuzonSunat::atender/$1');
 
 // Robot del buzón SOL (proyecto yupana-buzon)
