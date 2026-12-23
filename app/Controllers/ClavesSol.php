@@ -47,13 +47,14 @@ class ClavesSol extends BaseController
         ]);
     }
 
-    /** Entrega la clave para mostrarla o copiarla, y lo registra. */
+    /** Entrega la clave para mostrarla, copiarla o entrar a SOL con la extensión, y lo registra. */
     public function revelar($clienteId)
     {
         if ($error = $this->rechazo()) {
             return $error;
         }
-        $accion = $this->request->getPost('accion') === 'copiar' ? 'copiar' : 'ver';
+        $accion = $this->request->getPost('accion');
+        $accion = in_array($accion, ['copiar', 'ingresar'], true) ? $accion : 'ver';
         $db = \Config\Database::connect();
         $credencial = $db->table('cliente_credenciales')->where('cliente_id', (int) $clienteId)->where('tipo', 'sol')->get()->getRow();
         if (!$credencial) {
@@ -66,9 +67,18 @@ class ClavesSol extends BaseController
             return $this->error('No se pudo descifrar la clave: revisa que encryption.key sea la misma con la que se guardó.', 500);
         }
 
+        $respuesta = ['success' => true, 'clave' => $clave];
+        if ($accion === 'ingresar') {
+            $cliente = $db->table('clientes')->select('ruc')->where('id', (int) $clienteId)->get()->getRow();
+            if (!$cliente || strlen((string) $cliente->ruc) !== 11) {
+                return $this->error('El cliente no tiene un RUC de 11 dígitos.');
+            }
+            $respuesta += ['ruc' => $cliente->ruc, 'usuario' => $credencial->usuario];
+        }
+
         $this->registrar((int) $clienteId, $accion);
 
-        return $this->json(['success' => true, 'clave' => $clave]);
+        return $this->json($respuesta);
     }
 
     /** Crea o actualiza. Al editar, si la clave llega vacía se conserva la guardada. */

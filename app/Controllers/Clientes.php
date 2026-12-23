@@ -84,6 +84,9 @@ class Clientes extends BaseController
                 . ($esFacturacion
                     ? '<li><a class="dropdown-item convertir-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="user-check" class="me-2" style="width:14px;height:14px;"></i>Convertir en cliente contable</a></li>'
                     : '<li><a class="dropdown-item regimen-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="shield" class="me-2" style="width:14px;height:14px;"></i>Régimen Tributario</a></li>')
+                . ($puedeVerClaves && !$esFacturacion && isset($conClave[$c->id])
+                    ? '<li><a class="dropdown-item entrar-sol-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="log-in" class="me-2" style="width:14px;height:14px;"></i>Entrar a SOL</a></li>'
+                    : '')
                 . ($puedeVerClaves && !$esFacturacion
                     ? '<li><a class="dropdown-item claves-sol-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="key-round" class="me-2" style="width:14px;height:14px;"></i>Claves SOL</a></li>'
                     : '')

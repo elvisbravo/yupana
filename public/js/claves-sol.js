@@ -79,6 +79,22 @@
         return pedir('/clientes/claves-sol/' + clienteId + '/revelar', datos).then(function (res) { return res.clave; });
     }
 
+    // La extensión "Yupana - Entrar a SOL" (carpeta extension-sol) marca la página al cargarse.
+    function entrarASol(id) {
+        if (!document.documentElement.dataset.yupanaSol) {
+            return Promise.reject(new Error('Falta la extensión "Yupana - Entrar a SOL" en este navegador. '
+                + 'Instálala y recarga la página, o usa los botones Copiar.'));
+        }
+        var datos = new FormData();
+        datos.append('accion', 'ingresar');
+        return pedir('/clientes/claves-sol/' + id + '/revelar', datos).then(function (res) {
+            window.postMessage({
+                tipo: 'YUPANA_SOL_ENTRAR',
+                datos: { ruc: res.ruc, usuario: res.usuario, clave: res.clave },
+            }, location.origin);
+        });
+    }
+
     function copiar(texto, boton) {
         return navigator.clipboard.writeText(texto).then(function () {
             var original = boton.textContent;
@@ -86,6 +102,17 @@
             setTimeout(function () { boton.textContent = original; }, 1200);
         });
     }
+
+    document.querySelector('#tablaClientes tbody').addEventListener('click', function (e) {
+        var opcion = e.target.closest('.entrar-sol-cliente');
+        if (!opcion) return;
+        e.preventDefault();
+        entrarASol(opcion.getAttribute('data-id')).catch(function (err) { alert(err.message); });
+    });
+
+    document.getElementById('cs_entrar').addEventListener('click', function () {
+        entrarASol(clienteId).catch(function (err) { avisar(err.message, 'warning'); });
+    });
 
     document.querySelector('#tablaClientes tbody').addEventListener('click', function (e) {
         var opcion = e.target.closest('.claves-sol-cliente');

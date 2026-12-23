@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Yupana - Entrar a SOL",
+  "version": "1.0",
+  "description": "Llena el ingreso de SUNAT Operaciones en Línea con las claves que envía Yupana.",
+  "permissions": ["storage"],
+  "background": { "service_worker": "fondo.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://groupyupana.com/*", "https://www.groupyupana.com/*", "http://localhost/*"],
+      "js": ["yupana.js"]
+    },
+    {
+      "matches": ["https://api-seguridad.sunat.gob.pe/v1/clientessol/*"],
+      "js": ["sunat.js"]
+    },
+    {
+      "matches": ["https://e-menu.sunat.gob.pe/cl-ti-itmenu/MenuInternet.htm*"],
+      "js": ["menu.js"]
+    }
+  ]
+}

@@ -339,6 +339,7 @@
                     <p class="text-muted small mb-0" id="cs_actualizado"></p>
                 </div>
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-success me-auto cs-guardada" id="cs_entrar">Entrar a SOL</button>
                     <button type="button" class="btn btn-sm btn-soft-secondary" data-bs-dismiss="modal">Cerrar</button>
                     <button type="submit" class="btn btn-sm btn-primary" id="cs_guardar">Guardar</button>
                 </div>
@@ -362,6 +363,6 @@
     <script src="<?= base_url() ?>assets/plugins/choices/choices.min.js"></script>
     <script src="<?= base_url() ?>js/clientes.js?v=1.2"></script>
     <?php if ($puedeVerClaves): ?>
-    <script src="<?= base_url() ?>js/claves-sol.js?v=1.0"></script>
+    <script src="<?= base_url() ?>js/claves-sol.js?v=1.1"></script>
     <?php endif; ?>
 <?= $this->endSection() ?>
