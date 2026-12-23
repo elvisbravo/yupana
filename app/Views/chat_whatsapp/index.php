@@ -21,7 +21,7 @@
         --wa-author: #0b6aa8;
         --wa-alert-bg: #fff7e0;
         --wa-alert: #7a5b00;
-        height: calc(100vh - 100px);
+        height: calc(100vh - 133px);
         min-height: 520px;
         display: flex;
         flex-direction: column;
@@ -372,7 +372,7 @@
     }
 
     @media (max-width: 767.98px) {
-        .wa-app { height: calc(100vh - 90px); border-radius: 0; }
+        .wa-app { height: calc(100vh - 120px); border-radius: 0; }
         .chat-sidebar { width: 100%; min-width: 0; }
         .chat-sidebar.chat-hide-mobile,
         .chat-main.chat-hide-mobile { display: none !important; }

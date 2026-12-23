@@ -2,7 +2,7 @@
 
 <?= $this->section('content') ?>
 
-<div class="row mb-4 mt-4">
+<div class="row mb-4">
     <div class="col-12">
         <h4 class="fw-bold">Dashboard</h4>
         <p class="text-muted mb-0">Resumen general del sistema</p>

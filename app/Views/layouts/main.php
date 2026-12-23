@@ -48,7 +48,7 @@
 
         <div class="content-page">
 
-            <div class="container-fluid">
+            <div class="container-fluid pt-4">
 
                 <?= $this->renderSection('content') ?>
 
