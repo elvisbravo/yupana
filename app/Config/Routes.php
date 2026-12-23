@@ -163,6 +163,10 @@ $routes->post('/clientes/actualizar/(:num)', 'Clientes::actualizar/$1');
 $routes->post('/clientes/convertir/(:num)', 'Clientes::convertir/$1');
 $routes->get('/clientes/eliminar/(:num)', 'Clientes::eliminar/$1');
 
+$routes->get('/clientes/claves-sol/(:num)', 'ClavesSol::ver/$1');
+$routes->post('/clientes/claves-sol/(:num)', 'ClavesSol::guardar/$1');
+$routes->post('/clientes/claves-sol/(:num)/revelar', 'ClavesSol::revelar/$1');
+
 $routes->get('/clientes/contactos', 'Contactos::index');
 $routes->get('/clientes/contactos/listar', 'Contactos::listar');
 $routes->get('/clientes/contactos/obtener/(:num)', 'Contactos::obtener/$1');

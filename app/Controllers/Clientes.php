@@ -12,6 +12,8 @@ class Clientes extends BaseController
         $data['regimenes'] = $db->table('regimenes_tributarios')->where('activo', 1)->get()->getResult();
         $data['ubigeos'] = $db->table('ubigeos')->where('activo', 1)->orderBy('departamento, provincia, distrito')->get()->getResult();
 
+        $data['puedeVerClaves'] = ClavesSol::autorizado();
+
         return view('clientes/index', $data);
     }
 
@@ -48,12 +50,22 @@ class Clientes extends BaseController
             $mapa[$r->id] = $r->nombre;
         }
 
+        // Claves SOL: solo para los roles autorizados (se marca quienes aun no la tienen registrada).
+        $puedeVerClaves = ClavesSol::autorizado();
+        $conClave = $puedeVerClaves
+            ? array_flip(array_column($db->table('cliente_credenciales')->select('cliente_id')->where('tipo', 'sol')->get()->getResultArray(), 'cliente_id'))
+            : [];
+
         $data = [];
         foreach ($clientes as $c) {
             $nombre = esc($c->razon_social);
             $esFacturacion = $c->tipo === 'facturacion';
             if ($esFacturacion) {
                 $nombre .= ' <span class="badge badge-soft-info ms-1">Facturación</span>';
+            }
+
+            if ($puedeVerClaves && !$esFacturacion && !isset($conClave[$c->id])) {
+                $nombre .= ' <i class="ti ti-lock-off text-warning ms-1" title="Sin clave SOL registrada"></i>';
             }
 
             $estados = ['activo' => 'success', 'inactivo' => 'secondary', 'suspendido' => 'warning', 'baja' => 'danger'];
@@ -72,6 +84,9 @@ class Clientes extends BaseController
                 . ($esFacturacion
                     ? '<li><a class="dropdown-item convertir-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="user-check" class="me-2" style="width:14px;height:14px;"></i>Convertir en cliente contable</a></li>'
                     : '<li><a class="dropdown-item regimen-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="shield" class="me-2" style="width:14px;height:14px;"></i>Régimen Tributario</a></li>')
+                . ($puedeVerClaves && !$esFacturacion
+                    ? '<li><a class="dropdown-item claves-sol-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="key-round" class="me-2" style="width:14px;height:14px;"></i>Claves SOL</a></li>'
+                    : '')
                 . '<li><hr class="dropdown-divider"></li>'
                 . '<li><a class="dropdown-item text-danger eliminar-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="trash-2" class="me-2" style="width:14px;height:14px;"></i>Eliminar</a></li>'
                 . '</ul></div>';

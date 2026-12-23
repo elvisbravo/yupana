@@ -290,6 +290,64 @@
     </div>
 </div>
 
+<?php if ($puedeVerClaves): ?>
+<!-- Modal Claves SOL -->
+<div class="modal fade" id="clavesModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title">Claves SOL</h5>
+                    <p class="text-muted small mb-0" id="cs_cliente"></p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="clavesForm" autocomplete="off">
+                <div class="modal-body">
+                    <div id="cs_alerta"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="cs_ruc">RUC</label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" class="form-control" id="cs_ruc" readonly>
+                            <button type="button" class="btn btn-outline-secondary" data-copiar="cs_ruc">Copiar</button>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="cs_usuario">Usuario SOL</label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" class="form-control" id="cs_usuario" name="usuario" maxlength="100" autocomplete="off" spellcheck="false">
+                            <button type="button" class="btn btn-outline-secondary cs-guardada" data-copiar="cs_usuario">Copiar</button>
+                        </div>
+                    </div>
+
+                    <div class="mb-2 cs-guardada">
+                        <label class="form-label" for="cs_actual">Clave SOL</label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" class="form-control font-monospace" id="cs_actual" readonly>
+                            <button type="button" class="btn btn-outline-secondary" id="cs_mostrar">Mostrar</button>
+                            <button type="button" class="btn btn-outline-secondary" id="cs_copiar_clave">Copiar</button>
+                        </div>
+                    </div>
+
+                    <div class="mb-2 cs-edicion">
+                        <label class="form-label" for="cs_clave" id="cs_clave_label">Clave SOL</label>
+                        <input type="password" class="form-control form-control-sm" id="cs_clave" name="clave" maxlength="100" autocomplete="new-password">
+                    </div>
+
+                    <p class="text-muted small mb-0" id="cs_actualizado"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-soft-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="submit" class="btn btn-sm btn-primary" id="cs_guardar">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -303,4 +361,7 @@
     <script src="<?= base_url() ?>assets/plugins/datatables/buttons.html5.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/choices/choices.min.js"></script>
     <script src="<?= base_url() ?>js/clientes.js?v=1.2"></script>
+    <?php if ($puedeVerClaves): ?>
+    <script src="<?= base_url() ?>js/claves-sol.js?v=1.0"></script>
+    <?php endif; ?>
 <?= $this->endSection() ?>
