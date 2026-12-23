@@ -1,0 +1,7 @@
+/* Ajustes propios sobre la plantilla, comunes a todas las pantallas. */
+
+/* La paginación de las tablas baja de línea en vez de ensanchar la página en el celular. */
+.pagination { flex-wrap: wrap; row-gap: 4px; }
+@media (max-width: 767.98px) {
+    .dt-paging .pagination { justify-content: center; }
+}

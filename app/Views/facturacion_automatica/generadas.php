@@ -12,18 +12,18 @@
             <h4 class="fw-bold" id="tituloGenerado">Facturas Generadas</h4>
             <p class="text-muted mb-0">Comprobantes emitidos automáticamente por el cron, agrupados por período</p>
         </div>
-        <div class="d-flex align-items-end gap-3">
+        <div class="d-flex flex-wrap align-items-end gap-3">
             <div>
                 <label class="form-label mb-0 fs-xxs">Monto Total</label>
-                <p class="fw-bold fs-4 mb-0 font-monospace" id="montoTotalGenerado">—</p>
+                <p class="fw-bold fs-4 mb-0 font-monospace text-nowrap" id="montoTotalGenerado">—</p>
             </div>
             <div>
                 <label class="form-label mb-0 fs-xxs">Por Cobrar</label>
-                <p class="fw-bold fs-4 mb-0 text-danger font-monospace" id="saldoTotalGenerado">—</p>
+                <p class="fw-bold fs-4 mb-0 text-danger font-monospace text-nowrap" id="saldoTotalGenerado">—</p>
             </div>
-            <div>
-                <label class="form-label mb-0 fs-xxs">Período</label>
-                <select class="form-select form-select-sm" id="filtroPeriodoCron" style="width:160px;">
+            <div class="flex-fill">
+                <label class="form-label mb-0 fs-xxs" for="filtroPeriodoCron">Período</label>
+                <select class="form-select form-select-sm" id="filtroPeriodoCron" style="min-width:160px;">
                     <?php if (empty($periodos)): ?>
                     <option value="<?= esc($defaultPeriodo) ?>"><?= esc($defaultPeriodo) ?></option>
                     <?php endif; ?>

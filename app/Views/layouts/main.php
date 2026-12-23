@@ -4,7 +4,8 @@
 <head>
     <meta charset="utf-8">
     <title>Home | Group Yupana</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- minimum-scale: si algo se sale de ancho, el celular no aleja la página (app.js creería que es una computadora y abriría el menú) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
     <meta name="description" content="group yupana - Admin & Dashboard Template">
     <meta name="keywords" content="group yupana, admin, dashboard, bootstrap, template, responsive, css, sass, html, theme, front-end, ui kit, web">
     <meta name="author" content="Coderthemes">
@@ -23,6 +24,7 @@
     <!-- App css -->
     <link href="<?= base_url() ?>assets/css/app.min.css" rel="stylesheet" type="text/css">
     <link href="<?= base_url() ?>css/tipografia.css?v=1.0" rel="stylesheet" type="text/css">
+    <link href="<?= base_url() ?>css/ajustes.css?v=1.0" rel="stylesheet" type="text/css">
 
     <script src="<?= base_url() ?>assets/plugins/lucide/lucide.min.js"></script>
 
