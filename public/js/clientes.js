@@ -10,10 +10,11 @@
     };
 
     var filtroTipo = document.getElementById('filtroTipoCliente');
+    var filtroResponsable = document.getElementById('filtroResponsable');
 
     var tabla = new DataTable('#tablaClientes', {
         ajax: function (data, cb) {
-            fetch('/clientes/listar?tipo=' + encodeURIComponent(filtroTipo.value))
+            fetch('/clientes/listar?tipo=' + encodeURIComponent(filtroTipo.value) + '&responsable=' + encodeURIComponent(filtroResponsable.value))
                 .then(function (r) { return r.json(); })
                 .then(cb)
                 .catch(function () { cb({ data: [] }); });
@@ -29,12 +30,13 @@
                 text: 'Exportar Excel',
                 className: 'btn btn-sm btn-soft-success',
                 title: 'Clientes',
-                exportOptions: { columns: [0, 1, 2, 3, 4, 5] },
+                exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6] },
             },
         ],
         columns: [
             { data: 0, type: 'ruc-ultimo-digito' },
             { data: 1 },
+            { data: 9 },
             { data: 2 },
             { data: 3 },
             { data: 4 },
@@ -44,8 +46,8 @@
             { data: 7, orderable: false, responsivePriority: 3 },
         ],
         columnDefs: [
-            { targets: 6, className: 'text-center' },
-            { targets: 7, className: 'text-end' },
+            { targets: 7, className: 'text-center' },
+            { targets: 8, className: 'text-end' },
             { targets: 0, responsivePriority: 1 },
         ],
         language: {
@@ -168,6 +170,7 @@
     });
 
     filtroTipo.addEventListener('change', function () { tabla.ajax.reload(); });
+    filtroResponsable.addEventListener('change', function () { tabla.ajax.reload(); });
 
     // Cliente de facturación (comprador registrado al emitirle un comprobante) -> cliente contable
     document.querySelector('#tablaClientes tbody').addEventListener('click', function (e) {

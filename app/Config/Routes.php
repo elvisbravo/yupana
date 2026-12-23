@@ -303,6 +303,12 @@ $routes->post('/chat-web-whatsapp/chats/(:num)/cerrar', 'ChatWhatsapp::cerrar/$1
 $routes->get('/chat-web-whatsapp/chats/(:num)/lecturas', 'ChatWhatsapp::lecturas/$1');
 $routes->get('/chat-web-whatsapp/media/(:num)', 'ChatWhatsapp::media/$1');
 
+$routes->get('/cartera', 'Cartera::index');
+$routes->get('/cartera/datos', 'Cartera::datos');
+$routes->post('/cartera/asignar', 'Cartera::asignar');
+$routes->post('/cartera/quitar', 'Cartera::quitar');
+$routes->post('/cartera/pasar', 'Cartera::pasar');
+
 $routes->get('/buzon-sunat', 'BuzonSunat::index');
 $routes->get('/buzon-sunat/(:num)', 'BuzonSunat::cliente/$1');
 $routes->get('/buzon-sunat/listar/(:num)', 'BuzonSunat::listar/$1');

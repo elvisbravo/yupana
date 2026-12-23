@@ -36,6 +36,16 @@
                     <option value="todos">Todos</option>
                 </select>
             </div>
+            <div class="flex-fill">
+                <label class="form-label mb-0 fs-xxs" for="filtroResponsable">Responsable o apoyo</label>
+                <select class="form-select" id="filtroResponsable">
+                    <option value="">Todos</option>
+                    <option value="sin">Sin asignar</option>
+                    <?php foreach ($personas as $p): ?>
+                    <option value="<?= $p->id ?>"><?= esc($p->nombre) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <button class="btn btn-primary text-nowrap flex-fill" data-bs-toggle="modal" data-bs-target="#clienteModal">
                 <i data-lucide="plus" class="me-1" style="width: 18px; height: 18px;"></i> Nuevo Cliente
             </button>
@@ -52,6 +62,7 @@
                         <tr>
                             <th>RUC</th>
                             <th>Cliente</th>
+                            <th>Responsable</th>
                             <th>Teléfono</th>
                             <th>Tarifa Actual</th>
                             <th>Régimen</th>
@@ -375,7 +386,7 @@
     <script src="<?= base_url() ?>assets/plugins/datatables/jszip.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/datatables/buttons.html5.min.js"></script>
     <script src="<?= base_url() ?>assets/plugins/choices/choices.min.js"></script>
-    <script src="<?= base_url() ?>js/clientes.js?v=1.3"></script>
+    <script src="<?= base_url() ?>js/clientes.js?v=1.4"></script>
     <?php if ($puedeVerClaves): ?>
     <script src="<?= base_url() ?>js/entrar-sol.js?v=1.0"></script>
     <script src="<?= base_url() ?>js/claves-sol.js?v=1.3"></script>

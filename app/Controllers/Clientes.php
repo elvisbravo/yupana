@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
 use App\Models\ClienteModel;
 
 class Clientes extends BaseController
@@ -13,6 +14,7 @@ class Clientes extends BaseController
         $data['ubigeos'] = $db->table('ubigeos')->where('activo', 1)->orderBy('departamento, provincia, distrito')->get()->getResult();
 
         $data['puedeVerClaves'] = ClavesSol::autorizado();
+        $data['personas'] = (new CarteraModel())->personas();
 
         return view('clientes/index', $data);
     }
@@ -56,8 +58,25 @@ class Clientes extends BaseController
             ? array_flip(array_column($db->table('cliente_credenciales')->select('cliente_id')->where('tipo', 'sol')->get()->getResultArray(), 'cliente_id'))
             : [];
 
+        $cartera = (new CarteraModel())->porCliente();
+        $persona = (string) $this->request->getGet('responsable'); // '' = todos, 'sin' = sin responsable, o el id de la persona
+
         $data = [];
         foreach ($clientes as $c) {
+            $responsable = $cartera[$c->id]['responsable'] ?? null;
+            $apoyos = $cartera[$c->id]['apoyos'] ?? [];
+            if ($persona === 'sin' && ($responsable || $c->tipo === 'facturacion')) {
+                continue;
+            }
+            if ($persona !== '' && $persona !== 'sin'
+                && !in_array((int) $persona, array_map('intval', array_column(array_filter([$responsable, ...$apoyos]), 'usuario_id')), true)) {
+                continue;
+            }
+            $responsableHtml = $responsable ? esc($responsable->nombre) : ($c->tipo === 'facturacion' ? '—' : '<span class="badge badge-soft-warning">Sin asignar</span>');
+            if ($apoyos) {
+                $responsableHtml .= ' <span class="text-muted small d-block">Apoyo: ' . esc(implode(', ', array_column($apoyos, 'nombre'))) . '</span>';
+            }
+
             $nombre = esc($c->razon_social);
             $esFacturacion = $c->tipo === 'facturacion';
             if ($esFacturacion) {
@@ -102,6 +121,7 @@ class Clientes extends BaseController
                 $solHtml,
                 $acciones,
                 $c->id,
+                $responsableHtml,
             ];
         }
 
