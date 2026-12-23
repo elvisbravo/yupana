@@ -4,28 +4,41 @@
     <link href="<?= base_url() ?>assets/plugins/datatables/responsive.bootstrap5.min.css" rel="stylesheet" type="text/css">
     <link href="<?= base_url() ?>assets/plugins/datatables/buttons.bootstrap5.min.css" rel="stylesheet" type="text/css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css">
+    <style>
+        .btn-acciones {
+            --ins-btn-color: var(--ins-body-color);
+            --ins-btn-hover-color: var(--ins-body-color);
+            --ins-btn-hover-bg: rgba(var(--ins-body-color-rgb), .1);
+            --ins-btn-active-color: var(--ins-body-color);
+            --ins-btn-active-bg: rgba(var(--ins-body-color-rgb), .1);
+            --ins-btn-border-color: transparent;
+            --ins-btn-hover-border-color: transparent;
+            --ins-btn-active-border-color: transparent;
+            box-shadow: none !important;
+        }
+    </style>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
 
 <div class="row mb-4">
-    <div class="col-12 d-flex justify-content-between align-items-center">
+    <div class="col-12 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
         <div>
             <h4 class="fw-bold">Clientes</h4>
             <p class="text-muted mb-0">Listado de clientes registrados</p>
         </div>
-        <div class="d-flex align-items-end gap-2">
-            <div>
-                <label class="form-label mb-0 fs-xxs">Mostrar</label>
-                <select class="form-select form-select-sm" id="filtroTipoCliente" style="width:170px;">
+        <div class="d-flex flex-wrap flex-sm-nowrap align-items-end gap-2">
+            <div class="flex-fill">
+                <label class="form-label mb-0 fs-xxs" for="filtroTipoCliente">Mostrar</label>
+                <select class="form-select" id="filtroTipoCliente">
                     <option value="contable">Clientes contables</option>
                     <option value="facturacion">Solo facturación</option>
                     <option value="todos">Todos</option>
                 </select>
             </div>
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#clienteModal">
-            <i data-lucide="plus" class="me-1" style="width: 18px; height: 18px;"></i> Nuevo Cliente
-        </button>
+            <button class="btn btn-primary text-nowrap flex-fill" data-bs-toggle="modal" data-bs-target="#clienteModal">
+                <i data-lucide="plus" class="me-1" style="width: 18px; height: 18px;"></i> Nuevo Cliente
+            </button>
         </div>
     </div>
 </div>

@@ -160,8 +160,9 @@
         var html = document.documentElement;
         var sideNavMenu = document.querySelector('.sidenav-menu');
 
-        // Override data-sidenav-size to prevent theme CSS conflicts
-        html.setAttribute('data-sidenav-size', 'default');
+        // Override data-sidenav-size to prevent theme CSS conflicts.
+        // En celular y tablet el menú va oculto y se abre con el botón (mismo límite que app.js).
+        html.setAttribute('data-sidenav-size', window.innerWidth <= 1199 ? 'offcanvas' : 'default');
 
         // Restore collapsed state from localStorage
         if (localStorage.getItem('yupana-sidebar-collapsed') === 'true') {

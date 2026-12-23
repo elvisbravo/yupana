@@ -74,25 +74,22 @@ class Clientes extends BaseController
             }
 
             $acciones = '<div class="dropdown">'
-                . '<button class="btn btn-sm btn-soft-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i data-lucide="more-horizontal" style="width:14px;height:14px;"></i></button>'
+                . '<button type="button" class="btn btn-sm btn-icon btn-acciones" data-bs-toggle="dropdown" aria-expanded="false" title="Más acciones" aria-label="Más acciones"><i class="ti ti-dots-vertical fs-lg"></i></button>'
                 . '<ul class="dropdown-menu dropdown-menu-end">'
-                . '<li><a class="dropdown-item editar-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="pencil" class="me-2" style="width:14px;height:14px;"></i>Editar</a></li>'
+                . '<li><a class="dropdown-item editar-cliente" href="#" data-id="' . $c->id . '"><i class="ti ti-pencil me-2 fs-lg align-middle"></i>Editar</a></li>'
                 . ($esFacturacion
-                    ? '<li><a class="dropdown-item convertir-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="user-check" class="me-2" style="width:14px;height:14px;"></i>Convertir en cliente contable</a></li>'
-                    : '<li><a class="dropdown-item regimen-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="shield" class="me-2" style="width:14px;height:14px;"></i>Régimen Tributario</a></li>')
-                . ($puedeVerClaves && !$esFacturacion && isset($conClave[$c->id])
-                    ? '<li><a class="dropdown-item entrar-sol-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="log-in" class="me-2" style="width:14px;height:14px;"></i>Entrar a SOL</a></li>'
-                    : '')
+                    ? '<li><a class="dropdown-item convertir-cliente" href="#" data-id="' . $c->id . '"><i class="ti ti-user-check me-2 fs-lg align-middle"></i>Convertir en cliente contable</a></li>'
+                    : '<li><a class="dropdown-item regimen-cliente" href="#" data-id="' . $c->id . '"><i class="ti ti-shield me-2 fs-lg align-middle"></i>Régimen Tributario</a></li>')
                 . ($puedeVerClaves && !$esFacturacion
-                    ? '<li><a class="dropdown-item claves-sol-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="key-round" class="me-2" style="width:14px;height:14px;"></i>Claves SOL</a></li>'
+                    ? '<li><a class="dropdown-item claves-sol-cliente" href="#" data-id="' . $c->id . '"><i class="ti ti-key me-2 fs-lg align-middle"></i>Claves SOL</a></li>'
                     : '')
                 . '<li><hr class="dropdown-divider"></li>'
-                . '<li><a class="dropdown-item text-danger eliminar-cliente" href="#" data-id="' . $c->id . '"><i data-lucide="trash-2" class="me-2" style="width:14px;height:14px;"></i>Eliminar</a></li>'
+                . '<li><a class="dropdown-item text-danger eliminar-cliente" href="#" data-id="' . $c->id . '"><i class="ti ti-trash me-2 fs-lg align-middle"></i>Eliminar</a></li>'
                 . '</ul></div>';
 
             // Columna SOL: el botón aparece solo si hay clave registrada; vacío significa que falta.
             $solHtml = $puedeVerClaves && !$esFacturacion && isset($conClave[$c->id])
-                ? '<button type="button" class="btn btn-sm btn-soft-success text-nowrap entrar-sol-cliente" data-id="' . $c->id . '" title="Entrar a SUNAT SOL"><i class="ti ti-login me-1"></i>Entrar</button>'
+                ? '<button type="button" class="btn btn-sm btn-primary text-nowrap entrar-sol-cliente" data-id="' . $c->id . '" title="Entrar a SUNAT SOL"><i class="ti ti-login me-1"></i>Entrar</button>'
                 : '';
 
             $data[] = [
