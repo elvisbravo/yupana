@@ -103,13 +103,8 @@ class ComprobantePdf
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
 
-        if (!is_dir(FCPATH . 'uploads/comprobantes')) {
-            mkdir(FCPATH . 'uploads/comprobantes', 0755, true);
-        }
-
         $archivoBase = preg_replace('/[^A-Za-z0-9\-]/', '', $comprobante->serie . '-' . $comprobante->numero);
-        $pdfPath = 'uploads/comprobantes/' . $archivoBase . '.pdf';
-        file_put_contents(FCPATH . $pdfPath, $dompdf->output());
+        $pdfPath = ArchivosComprobante::guardar($archivoBase . '.pdf', $dompdf->output());
 
         $db->table('comprobantes_emitidos')->where('id', $comprobante->id)->update(['pdf_url' => $pdfPath]);
 

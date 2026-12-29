@@ -75,7 +75,7 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
-            'auth' => ['except' => ['/login', '/logout', '/', '/contacto/guardar', 'api/facturacion/*', 'api/whatsapp/*', 'api/buzon/*', 'verificar', 'verificar/*']],
+            'auth' => ['except' => ['/login', '/logout', '/', '/contacto/guardar', 'api/facturacion/*', 'api/whatsapp/*', 'api/buzon/*', 'verificar', 'verificar/*', 'uploads/comprobantes/*']],
             // 'honeypot',
             // 'csrf',
             // 'invalidchars',

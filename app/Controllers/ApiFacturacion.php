@@ -389,6 +389,11 @@ class ApiFacturacion extends BaseController
             ORDER BY c.fecha_emision ASC, c.id ASC
         ")->getResult();
 
+        // El bot descarga el PDF sin sesión: enlace firmado que vence en un día (cada consulta trae uno nuevo).
+        foreach ($rows as $r) {
+            $r->pdf_url = \App\Libraries\ArchivosComprobante::firmar($r->pdf_url, 86400);
+        }
+
         return $this->response->setJSON([
             'success' => true,
             'total' => count($rows),

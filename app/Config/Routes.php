@@ -13,6 +13,9 @@ $routes->get('/logout', 'Auth::logout');
 $routes->get('/verificar', 'Verificacion::index');
 $routes->post('/verificar/consultar', 'Verificacion::consultar');
 
+// PDF, XML y CDR: con sesión, o con un enlace firmado que vence
+$routes->get('/uploads/comprobantes/(:segment)', 'ArchivosComprobantes::ver/$1');
+$routes->get('/uploads/comprobantes/(:segment)/(:segment)', 'ArchivosComprobantes::firmado/$1/$2');
 
 $routes->get('/home', 'Home::index');
 $routes->addRedirect('/dashboard', '/home');

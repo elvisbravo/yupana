@@ -198,20 +198,12 @@ class SunatClient
 
         $archivoBase = $this->nombreArchivo($comprobante);
 
-        if (!is_dir(FCPATH . 'uploads/comprobantes')) {
-            mkdir(FCPATH . 'uploads/comprobantes', 0755, true);
-        }
-
         if (!empty($body['xml'])) {
-            $xmlPath = 'uploads/comprobantes/' . $archivoBase . '.xml';
-            file_put_contents(FCPATH . $xmlPath, base64_decode($body['xml']));
-            $update['xml_url'] = $xmlPath;
+            $update['xml_url'] = ArchivosComprobante::guardar($archivoBase . '.xml', base64_decode($body['xml']));
         }
 
         if (!empty($body['cdr'])) {
-            $cdrPath = 'uploads/comprobantes/' . $archivoBase . '-cdr.zip';
-            file_put_contents(FCPATH . $cdrPath, base64_decode($body['cdr']));
-            $update['cdr_url'] = $cdrPath;
+            $update['cdr_url'] = ArchivosComprobante::guardar($archivoBase . '-cdr.zip', base64_decode($body['cdr']));
         }
 
         $db->table('comprobantes_emitidos')->where('id', $comprobante->id)->update($update);

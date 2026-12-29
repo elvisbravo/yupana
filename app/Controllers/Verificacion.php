@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Libraries\ArchivosComprobante;
+
 class Verificacion extends BaseController
 {
     public function index()
@@ -61,6 +63,9 @@ class Verificacion extends BaseController
             return $this->response->setJSON($noEncontrado);
         }
 
+        // La página es pública: quien acertó los datos recibe enlaces que vencen en una hora.
+        $enlace = static fn (?string $url) => $url ? base_url(ArchivosComprobante::firmar($url, 3600)) : null;
+
         return $this->response->setJSON([
             'success' => true,
             'tipo' => $comprobante->tipo_nombre,
@@ -68,9 +73,9 @@ class Verificacion extends BaseController
             'fecha_emision' => $comprobante->fecha_emision,
             'total' => $comprobante->total,
             'moneda' => $comprobante->moneda,
-            'pdf_url' => $comprobante->pdf_url ? base_url($comprobante->pdf_url) : null,
-            'xml_url' => $comprobante->xml_url ? base_url($comprobante->xml_url) : null,
-            'cdr_url' => $comprobante->cdr_url ? base_url($comprobante->cdr_url) : null,
+            'pdf_url' => $enlace($comprobante->pdf_url),
+            'xml_url' => $enlace($comprobante->xml_url),
+            'cdr_url' => $enlace($comprobante->cdr_url),
         ]);
     }
 }
