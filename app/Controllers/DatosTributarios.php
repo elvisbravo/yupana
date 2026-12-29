@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class DatosTributarios extends BaseController
 {
     public function obtener($id)
@@ -13,7 +15,7 @@ class DatosTributarios extends BaseController
             ->where('estado', 'activo')
             ->get()->getRow();
 
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($id)) {
             return $this->response->setJSON(['error' => 'Cliente no encontrado.']);
         }
 
@@ -42,7 +44,7 @@ class DatosTributarios extends BaseController
         $fechaInicio = $this->request->getPost('fecha_inicio') ?: date('Y-m-d');
 
         $cliente = $db->table('clientes')->where('id', $id)->get()->getRow();
-        if (!$cliente) {
+        if (!$cliente || !CarteraModel::puedeVer($id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
         }
 

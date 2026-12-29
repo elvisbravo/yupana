@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
 use App\Models\WaChatModel;
 use App\Models\WaSyncModel;
 
@@ -14,6 +15,8 @@ class ChatWhatsapp extends BaseController
     private const EXTENSIONES_BLOQUEADAS = [
         'exe', 'bat', 'cmd', 'com', 'scr', 'msi', 'js', 'vbs', 'jar', 'ps1', 'sh', 'php', 'phtml', 'phar',
     ];
+
+    private const FUERA_DE_CARTERA = 'Ese número es de un cliente que no está en tu cartera.';
 
     private WaChatModel $model;
 
@@ -145,6 +148,9 @@ class ChatWhatsapp extends BaseController
         $chat = $this->model->buscarPorNumero($numero);
 
         if ($chat) {
+            if (!$chat->agente_id && $chat->cliente_id && !CarteraModel::puedeVer($chat->cliente_id)) {
+                return $this->error(self::FUERA_DE_CARTERA, 403);
+            }
             if ($chat->agente_id === null) {
                 $this->model->tomar((int) $chat->id, $usuarioId);
                 $chat = $this->model->obtenerChat((int) $chat->id);
@@ -157,6 +163,9 @@ class ChatWhatsapp extends BaseController
             }
         } else {
             $clienteId = $sync->buscarCliente($numero);
+            if ($clienteId && !CarteraModel::puedeVer($clienteId)) {
+                return $this->error(self::FUERA_DE_CARTERA, 403);
+            }
             $nombre = null;
             if ($clienteId) {
                 $cliente = \Config\Database::connect()->table('clientes')->select('razon_social')->where('id', $clienteId)->get()->getRow();

@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class ReporteRegimenes extends BaseController
 {
     public function index()
@@ -18,6 +20,7 @@ class ReporteRegimenes extends BaseController
             FROM cliente_regimen_historial crh
             JOIN regimenes_tributarios rt ON rt.id = crh.regimen_id
             JOIN clientes c ON c.id = crh.cliente_id
+            WHERE " . CarteraModel::condicion('crh.cliente_id') . "
             ORDER BY c.razon_social, crh.fecha_inicio DESC
         ")->getResult();
 

@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class ReporteMorosidad extends BaseController
 {
     public function index()
@@ -29,7 +31,7 @@ class ReporteMorosidad extends BaseController
             FROM cobros_mensuales c
             JOIN clientes cl ON cl.id = c.cliente_id
             WHERE c.estado IN ('pendiente', 'parcial', 'vencido')
-              AND c.activo = 1
+              AND c.activo = 1 AND " . CarteraModel::condicion('c.cliente_id') . "
             ORDER BY dias_mora DESC, cl.razon_social
         ")->getResult();
 

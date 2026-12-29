@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class DeudaAcumulada extends BaseController
 {
     public function index()
@@ -47,7 +49,7 @@ class DeudaAcumulada extends BaseController
                 JOIN cobros_mensuales cm ON cm.id = p.cobro_id AND cm.activo = 1
                 GROUP BY cm.cliente_id
             ) pag ON pag.cliente_id = cl.id
-            WHERE cl.estado = 'activo'
+            WHERE cl.estado = 'activo' AND " . CarteraModel::condicion('cl.id') . "
             ORDER BY cl.razon_social
         ")->getResult();
 

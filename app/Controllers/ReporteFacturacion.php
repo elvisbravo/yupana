@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class ReporteFacturacion extends BaseController
 {
     public function index()
@@ -24,7 +26,7 @@ class ReporteFacturacion extends BaseController
                    SUM(CASE WHEN co.estado_sunat = 'anulado' THEN co.total ELSE 0 END) as monto_anulado
             FROM clientes cl
             JOIN comprobantes_emitidos co ON co.cliente_id = cl.id
-            WHERE cl.estado = 'activo'
+            WHERE cl.estado = 'activo' AND " . CarteraModel::condicion('cl.id') . "
         ";
         $params = [];
         if ($anio) {

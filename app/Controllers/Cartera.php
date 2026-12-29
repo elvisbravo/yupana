@@ -15,7 +15,7 @@ class Cartera extends BaseController
             return redirect()->to('/home');
         }
 
-        return view('cartera/index');
+        return view('cartera/index', ['restringida' => CarteraModel::activada()]);
     }
 
     public function datos()
@@ -78,6 +78,18 @@ class Cartera extends BaseController
         $cambios = $model->pasar($de, $a, (int) session('user_id'));
 
         return $this->json(['success' => true, 'cambios' => $cambios] + $this->estado());
+    }
+
+    /** Enciende o apaga "cada uno ve solo sus clientes". */
+    public function restringir()
+    {
+        if ($error = $this->rechazo()) {
+            return $error;
+        }
+        $activa = $this->request->getPost('activa') === '1' ? 1 : 0;
+        \Config\Database::connect()->query('UPDATE empresa SET cartera_restringida = ? ORDER BY id LIMIT 1', [$activa]);
+
+        return $this->json(['success' => true, 'activa' => (bool) $activa] + $this->estado());
     }
 
     private function puedeRecibir(CarteraModel $model, int $usuarioId, string $tipo): bool

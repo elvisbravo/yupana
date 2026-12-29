@@ -2,12 +2,15 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class Actividades extends BaseController
 {
     public function index()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         $data['actividades'] = $db->table('actividades_economicas')->where('activo', 1)->orderBy('codigo')->get()->getResult();
         return view('actividades/index', $data);
     }
@@ -20,7 +23,7 @@ class Actividades extends BaseController
             FROM cliente_actividades ca
             JOIN clientes cl ON cl.id = ca.cliente_id
             JOIN actividades_economicas ae ON ae.id = ca.actividad_id
-            WHERE ca.activo = 1
+            WHERE ca.activo = 1 AND " . CarteraModel::condicion('ca.cliente_id') . "
             ORDER BY cl.razon_social, ca.es_principal DESC
         ")->getResult();
 
@@ -59,7 +62,7 @@ class Actividades extends BaseController
             ->where('actividad_id', $actividadId)
             ->get()->getRow();
 
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($clienteId)) {
             return $this->response->setJSON(['error' => 'Asignación no encontrada.']);
         }
         return $this->response->setJSON($row);
@@ -70,6 +73,10 @@ class Actividades extends BaseController
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
         $data['es_principal'] = $this->request->getPost('es_principal') ? 1 : 0;
+
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? 0)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
 
         $exists = $db->table('cliente_actividades')
             ->where('cliente_id', $data['cliente_id'])
@@ -116,7 +123,7 @@ class Actividades extends BaseController
             ->where('actividad_id', $actividadId)
             ->get()->getRow();
 
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($clienteId)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Asignación no encontrada.']);
         }
 
@@ -153,7 +160,7 @@ class Actividades extends BaseController
             ->where('actividad_id', $actividadId)
             ->get()->getRow();
 
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($clienteId)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Asignación no encontrada.']);
         }
 

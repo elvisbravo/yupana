@@ -2,12 +2,15 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class Documentos extends BaseController
 {
     public function archivos()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         $data['tipos'] = $db->table('tipos_documento')->where('activo', 1)->orderBy('nombre')->get()->getResult();
         return view('documentos/archivos', $data);
     }
@@ -25,7 +28,7 @@ class Documentos extends BaseController
             FROM documentos_cliente d
             JOIN clientes cl ON cl.id = d.cliente_id
             JOIN tipos_documento td ON td.id = d.tipo_documento_id
-            WHERE d.activo = 1
+            WHERE d.activo = 1 AND " . CarteraModel::condicion('d.cliente_id') . "
             ORDER BY cl.razon_social, d.fecha_vencimiento
         ")->getResult();
 
@@ -40,7 +43,7 @@ class Documentos extends BaseController
             FROM documentos_cliente d
             JOIN clientes cl ON cl.id = d.cliente_id
             JOIN tipos_documento td ON td.id = d.tipo_documento_id
-            WHERE d.activo = 1
+            WHERE d.activo = 1 AND " . CarteraModel::condicion('d.cliente_id') . "
               AND d.fecha_vencimiento IS NOT NULL
               AND d.fecha_vencimiento < CURDATE()
             ORDER BY d.fecha_vencimiento, cl.razon_social
@@ -96,7 +99,7 @@ class Documentos extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('documentos_cliente')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['error' => 'Documento no encontrado.']);
         }
         return $this->response->setJSON($row);
@@ -106,13 +109,16 @@ class Documentos extends BaseController
     {
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? 0)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['archivo_url'] = $data['archivo_url'] ?? '';
         $data['archivo_nombre'] = $data['archivo_nombre'] ?? '';
-        $data['archivo_size'] = $data['archivo_size'] ?: null;
+        $data['archivo_size'] = ($data['archivo_size'] ?? null) ?: null;
         $data['archivo_hash'] = $data['archivo_hash'] ?? null;
         $data['descripcion'] = $data['descripcion'] ?? null;
-        $data['fecha_documento'] = $data['fecha_documento'] ?: null;
-        $data['fecha_vencimiento'] = $data['fecha_vencimiento'] ?: null;
+        $data['fecha_documento'] = ($data['fecha_documento'] ?? null) ?: null;
+        $data['fecha_vencimiento'] = ($data['fecha_vencimiento'] ?? null) ?: null;
         $data['usuario_id'] = session('user_id');
 
         $db->table('documentos_cliente')->insert($data);
@@ -127,18 +133,21 @@ class Documentos extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('documentos_cliente')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Documento no encontrado.']);
         }
 
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? $row->cliente_id)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['archivo_url'] = $data['archivo_url'] ?? '';
         $data['archivo_nombre'] = $data['archivo_nombre'] ?? '';
-        $data['archivo_size'] = $data['archivo_size'] ?: null;
+        $data['archivo_size'] = ($data['archivo_size'] ?? null) ?: null;
         $data['archivo_hash'] = $data['archivo_hash'] ?? null;
         $data['descripcion'] = $data['descripcion'] ?? null;
-        $data['fecha_documento'] = $data['fecha_documento'] ?: null;
-        $data['fecha_vencimiento'] = $data['fecha_vencimiento'] ?: null;
+        $data['fecha_documento'] = ($data['fecha_documento'] ?? null) ?: null;
+        $data['fecha_vencimiento'] = ($data['fecha_vencimiento'] ?? null) ?: null;
 
         $db->table('documentos_cliente')->where('id', $id)->update($data);
 
@@ -152,7 +161,7 @@ class Documentos extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('documentos_cliente')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Documento no encontrado.']);
         }
 

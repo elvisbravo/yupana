@@ -2,12 +2,15 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class Contactos extends BaseController
 {
     public function index()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         $data['tipos'] = $db->table('tipos_contacto')->where('activo', 1)->orderBy('nombre')->get()->getResult();
         return view('contactos/index', $data);
     }
@@ -20,7 +23,7 @@ class Contactos extends BaseController
             FROM contactos_cliente c
             JOIN clientes cl ON cl.id = c.cliente_id
             JOIN tipos_contacto tc ON tc.id = c.tipo_contacto_id
-            WHERE c.activo = 1
+            WHERE c.activo = 1 AND " . CarteraModel::condicion('c.cliente_id') . "
             ORDER BY cl.razon_social, c.es_principal DESC
         ")->getResult();
 
@@ -52,7 +55,7 @@ class Contactos extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('contactos_cliente')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['error' => 'Contacto no encontrado.']);
         }
         return $this->response->setJSON($row);
@@ -62,6 +65,9 @@ class Contactos extends BaseController
     {
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? $row->cliente_id ?? 0)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['es_principal'] = $this->request->getPost('es_principal') ? 1 : 0;
 
         if ($data['es_principal']) {
@@ -83,11 +89,14 @@ class Contactos extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('contactos_cliente')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Contacto no encontrado.']);
         }
 
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? $row->cliente_id ?? 0)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['es_principal'] = $this->request->getPost('es_principal') ? 1 : 0;
 
         if ($data['es_principal']) {
@@ -110,7 +119,7 @@ class Contactos extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('contactos_cliente')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Contacto no encontrado.']);
         }
 

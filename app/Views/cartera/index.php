@@ -33,6 +33,16 @@
 </div>
 
 <div id="ca_aviso" role="status"></div>
+<div class="card mb-3">
+    <div class="p-3 form-check form-switch d-flex align-items-start gap-2 m-0">
+        <input class="form-check-input m-0 mt-1 flex-shrink-0" type="checkbox" role="switch" id="ca_restringir" aria-describedby="ca_restringir_ayuda" <?= $restringida ? 'checked' : '' ?>>
+        <div>
+            <label class="fw-semibold" for="ca_restringir">Cada persona ve solo sus clientes</label>
+            <div class="text-muted small" id="ca_restringir_ayuda">Se aplica en todas las pantallas: clientes, claves SOL, buzón, comprobantes, cobros, tareas, WhatsApp y reportes. Administrador y Socio siempre ven todo.</div>
+        </div>
+    </div>
+</div>
+
 <div class="ca-personas mb-3" id="ca_personas" role="group" aria-label="Filtrar por persona"></div>
 
 <div class="card">
@@ -81,5 +91,5 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-    <script src="<?= base_url() ?>js/cartera.js?v=1.0"></script>
+    <script src="<?= base_url() ?>js/cartera.js?v=1.1"></script>
 <?= $this->endSection() ?>

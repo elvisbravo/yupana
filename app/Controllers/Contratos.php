@@ -2,12 +2,15 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class Contratos extends BaseController
 {
     public function firmados()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         return view('contratos/firmados', $data);
     }
 
@@ -28,6 +31,7 @@ class Contratos extends BaseController
             SELECT c.*, cl.razon_social
             FROM contratos c
             JOIN clientes cl ON cl.id = c.cliente_id
+            WHERE " . CarteraModel::condicion('c.cliente_id') . "
             ORDER BY c.fecha_firma DESC, cl.razon_social
         ")->getResult();
 
@@ -41,7 +45,7 @@ class Contratos extends BaseController
             SELECT c.*, cl.razon_social
             FROM contratos c
             JOIN clientes cl ON cl.id = c.cliente_id
-            WHERE c.estado = 'activo'
+            WHERE c.estado = 'activo' AND " . CarteraModel::condicion('c.cliente_id') . "
             ORDER BY c.fecha_fin, cl.razon_social
         ")->getResult();
 
@@ -55,7 +59,7 @@ class Contratos extends BaseController
             SELECT c.*, cl.razon_social
             FROM contratos c
             JOIN clientes cl ON cl.id = c.cliente_id
-            WHERE c.estado = 'vencido'
+            WHERE c.estado = 'vencido' AND " . CarteraModel::condicion('c.cliente_id') . "
             ORDER BY c.fecha_fin DESC, cl.razon_social
         ")->getResult();
 
@@ -118,7 +122,7 @@ class Contratos extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('contratos')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['error' => 'Contrato no encontrado.']);
         }
         return $this->response->setJSON($row);
@@ -128,9 +132,12 @@ class Contratos extends BaseController
     {
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? 0)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['archivo_url'] = $data['archivo_url'] ?? '';
         $data['archivo_nombre'] = $data['archivo_nombre'] ?? '';
-        $data['archivo_size'] = $data['archivo_size'] ?: null;
+        $data['archivo_size'] = ($data['archivo_size'] ?? null) ?: null;
         $data['archivo_hash'] = $data['archivo_hash'] ?? null;
         $data['observaciones'] = $data['observaciones'] ?? null;
         $data['usuario_id'] = session('user_id');
@@ -152,14 +159,17 @@ class Contratos extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('contratos')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Contrato no encontrado.']);
         }
 
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? $row->cliente_id)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['archivo_url'] = $data['archivo_url'] ?? '';
         $data['archivo_nombre'] = $data['archivo_nombre'] ?? '';
-        $data['archivo_size'] = $data['archivo_size'] ?: null;
+        $data['archivo_size'] = ($data['archivo_size'] ?? null) ?: null;
         $data['archivo_hash'] = $data['archivo_hash'] ?? null;
         $data['observaciones'] = $data['observaciones'] ?? null;
 
@@ -183,7 +193,7 @@ class Contratos extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('contratos')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Contrato no encontrado.']);
         }
 

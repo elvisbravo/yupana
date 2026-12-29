@@ -13,6 +13,7 @@ $routes->get('/logout', 'Auth::logout');
 $routes->get('/verificar', 'Verificacion::index');
 $routes->post('/verificar/consultar', 'Verificacion::consultar');
 
+
 $routes->get('/home', 'Home::index');
 $routes->addRedirect('/dashboard', '/home');
 
@@ -308,6 +309,7 @@ $routes->get('/cartera/datos', 'Cartera::datos');
 $routes->post('/cartera/asignar', 'Cartera::asignar');
 $routes->post('/cartera/quitar', 'Cartera::quitar');
 $routes->post('/cartera/pasar', 'Cartera::pasar');
+$routes->post('/cartera/restringir', 'Cartera::restringir');
 
 $routes->get('/buzon-sunat', 'BuzonSunat::index');
 $routes->get('/buzon-sunat/(:num)', 'BuzonSunat::cliente/$1');

@@ -2,12 +2,15 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class TarifasMensuales extends BaseController
 {
     public function index()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         return view('tarifas_mensuales/index', $data);
     }
 
@@ -26,7 +29,7 @@ class TarifasMensuales extends BaseController
                     WHERE t3.cliente_id = t.cliente_id AND t3.activo = 1
                         AND t3.fecha_inicio > CURDATE()
                 )
-            WHERE t.activo = 1
+            WHERE t.activo = 1 AND " . CarteraModel::condicion('t.cliente_id') . "
                 AND t.fecha_inicio = (
                     SELECT MAX(t2.fecha_inicio)
                     FROM tarifas_mensuales t2
@@ -79,7 +82,7 @@ class TarifasMensuales extends BaseController
     {
         $db = \Config\Database::connect();
         $cliente = $db->table('clientes')->where('id', $clienteId)->get()->getRow();
-        if (!$cliente) {
+        if (!$cliente || !CarteraModel::puedeVer($cliente->id)) {
             return $this->response->setJSON(['error' => 'Cliente no encontrado.']);
         }
 
@@ -169,7 +172,7 @@ class TarifasMensuales extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('tarifas_mensuales')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['error' => 'Tarifa no encontrada.']);
         }
         return $this->response->setJSON($row);
@@ -183,6 +186,9 @@ class TarifasMensuales extends BaseController
 
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? 0)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['fecha_inicio'] = $this->mesToFecha($data['fecha_inicio']);
         $data['fecha_fin'] = $this->mesToFecha($data['fecha_fin'] ?? null);
         $data['motivo_cambio'] = $data['motivo_cambio'] ?? null;
@@ -218,7 +224,7 @@ class TarifasMensuales extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('tarifas_mensuales')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Tarifa no encontrada.']);
         }
 
@@ -231,6 +237,9 @@ class TarifasMensuales extends BaseController
         }
 
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? $row->cliente_id)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['fecha_inicio'] = $this->mesToFecha($data['fecha_inicio']);
         $data['fecha_fin'] = $this->mesToFecha($data['fecha_fin'] ?? null);
         $data['motivo_cambio'] = $data['motivo_cambio'] ?? null;
@@ -266,7 +275,7 @@ class TarifasMensuales extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('tarifas_mensuales')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Tarifa no encontrada.']);
         }
 

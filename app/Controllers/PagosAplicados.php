@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class PagosAplicados extends BaseController
 {
     public function index()
@@ -12,7 +14,7 @@ class PagosAplicados extends BaseController
                    (c.monto - c.monto_pagado) as saldo, c.moneda
             FROM cobros_mensuales c
             JOIN clientes cl ON cl.id = c.cliente_id
-            WHERE c.activo = 1 AND c.estado IN ('pendiente', 'parcial', 'vencido')
+            WHERE c.activo = 1 AND c.estado IN ('pendiente', 'parcial', 'vencido') AND " . CarteraModel::condicion('c.cliente_id') . "
             ORDER BY cl.razon_social, c.periodo
         ")->getResult();
         $data['metodos'] = $db->table('metodos_pago')->where('activo', 1)->orderBy('nombre')->get()->getResult();
@@ -28,7 +30,7 @@ class PagosAplicados extends BaseController
             JOIN cobros_mensuales c ON c.id = p.cobro_id
             JOIN clientes cl ON cl.id = c.cliente_id
             JOIN metodos_pago mp ON mp.id = p.metodo_pago_id
-            WHERE p.activo = 1
+            WHERE p.activo = 1 AND " . CarteraModel::condicion('c.cliente_id') . "
             ORDER BY p.fecha_pago DESC, cl.razon_social
         ")->getResult();
 
@@ -60,10 +62,26 @@ class PagosAplicados extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('pagos')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !$this->puedeVerPago($db, (array) $row)) {
             return $this->response->setJSON(['error' => 'Pago no encontrado.']);
         }
         return $this->response->setJSON($row);
+    }
+
+    /** El cliente de un pago es el de su cobro y el de su comprobante. */
+    private function puedeVerPago($db, array $pago): bool
+    {
+        if (!CarteraModel::restringe()) {
+            return true;
+        }
+        $clientes = [];
+        foreach (['cobro_id' => 'cobros_mensuales', 'comprobante_id' => 'comprobantes_emitidos'] as $campo => $tabla) {
+            if (!empty($pago[$campo])) {
+                $clientes[] = $db->table($tabla)->select('cliente_id')->where('id', $pago[$campo])->get()->getRow()->cliente_id ?? 0;
+            }
+        }
+
+        return $clientes && !array_filter($clientes, static fn ($id) => !CarteraModel::puedeVer($id));
     }
 
     private function recalcularCobro($db, $cobro_id)
@@ -95,6 +113,10 @@ class PagosAplicados extends BaseController
     {
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
+        if (!$this->puedeVerPago($db, $data)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cobro no encontrado.']);
+        }
+
         $data['numero_operacion'] = $data['numero_operacion'] ?? null;
         $data['banco'] = $data['banco'] ?? null;
         $data['comprobante_url'] = $data['comprobante_url'] ?? null;
@@ -116,11 +138,15 @@ class PagosAplicados extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('pagos')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !$this->puedeVerPago($db, (array) $row)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Pago no encontrado.']);
         }
 
         $data = $this->request->getPost();
+        if (!$this->puedeVerPago($db, $data + (array) $row)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cobro no encontrado.']);
+        }
+
         $data['numero_operacion'] = $data['numero_operacion'] ?? null;
         $data['banco'] = $data['banco'] ?? null;
         $data['comprobante_url'] = $data['comprobante_url'] ?? null;
@@ -140,7 +166,7 @@ class PagosAplicados extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('pagos')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !$this->puedeVerPago($db, (array) $row)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Pago no encontrado.']);
         }
 

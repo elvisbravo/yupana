@@ -2,6 +2,9 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class Notas extends BaseController
 {
     public function generales()
@@ -29,7 +32,7 @@ class Notas extends BaseController
         $db = \Config\Database::connect();
         $data['titulo'] = $titulo;
         $data['tipo'] = $tipo;
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         return view('notas/index', $data);
     }
 
@@ -41,7 +44,7 @@ class Notas extends BaseController
             FROM notas_cliente n
             JOIN clientes cl ON cl.id = n.cliente_id
             JOIN usuarios u ON u.id = n.usuario_id
-            WHERE n.tipo = ?
+            WHERE n.tipo = ? AND " . CarteraModel::condicion('n.cliente_id') . "
             ORDER BY n.fecha DESC
         ", [$tipo])->getResult();
 
@@ -70,7 +73,7 @@ class Notas extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('notas_cliente')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['error' => 'Nota no encontrada.']);
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) return $this->response->setJSON(['error' => 'Nota no encontrada.']);
         return $this->response->setJSON($row);
     }
 
@@ -78,6 +81,9 @@ class Notas extends BaseController
     {
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? 0)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['usuario_id'] = session('user_id');
 
         $db->table('notas_cliente')->insert($data);
@@ -92,9 +98,12 @@ class Notas extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('notas_cliente')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['success' => false, 'message' => 'Nota no encontrada.']);
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) return $this->response->setJSON(['success' => false, 'message' => 'Nota no encontrada.']);
 
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? $row->cliente_id)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         unset($data['usuario_id']);
 
         $db->table('notas_cliente')->where('id', $id)->update($data);
@@ -109,7 +118,7 @@ class Notas extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('notas_cliente')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['success' => false, 'message' => 'Nota no encontrada.']);
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) return $this->response->setJSON(['success' => false, 'message' => 'Nota no encontrada.']);
 
         $db->table('notas_cliente')->where('id', $id)->delete();
 

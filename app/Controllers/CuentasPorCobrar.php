@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class CuentasPorCobrar extends BaseController
 {
     // Facturas, boletas y notas de débito generan deuda; las notas de crédito no.
@@ -40,7 +42,7 @@ class CuentasPorCobrar extends BaseController
             WHERE c.estado_sunat NOT IN (" . self::ESTADOS_EXCLUIDOS . ")
         ";
         $params = [$ambiente];
-        $sql .= ' AND c.tipo_envio_sunat = ?';
+        $sql .= ' AND c.tipo_envio_sunat = ? AND ' . CarteraModel::condicion('cl.id');
         // Los clientes de facturación (compradores ocasionales) solo figuran mientras tengan saldo pendiente.
         $sql .= ' GROUP BY cl.id, cl.ruc, cl.razon_social, cl.tipo, c.moneda';
         $sql .= " HAVING cl.tipo = 'contable' OR saldo > 0.005";
@@ -53,7 +55,7 @@ class CuentasPorCobrar extends BaseController
         $sinFacturas = $db->query("
             SELECT cl.id, cl.ruc, cl.razon_social
             FROM clientes cl
-            WHERE cl.estado = 'activo' AND cl.tipo = 'contable'" . ($conFacturas ? ' AND cl.id NOT IN (' . implode(',', $conFacturas) . ')' : '') . "
+            WHERE cl.estado = 'activo' AND cl.tipo = 'contable' AND " . CarteraModel::condicion('cl.id') . ($conFacturas ? ' AND cl.id NOT IN (' . implode(',', $conFacturas) . ')' : '') . "
             ORDER BY cl.razon_social
         ")->getResult();
 
@@ -106,7 +108,7 @@ class CuentasPorCobrar extends BaseController
     {
         $db = \Config\Database::connect();
         $cliente = $db->table('clientes')->where('id', (int) $clienteId)->get()->getRow();
-        if (!$cliente) {
+        if (!$cliente || !CarteraModel::puedeVer($cliente->id)) {
             return redirect()->to('/cobros/cuentas');
         }
 

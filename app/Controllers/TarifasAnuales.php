@@ -2,12 +2,15 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class TarifasAnuales extends BaseController
 {
     public function index()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         return view('tarifas_anuales/index', $data);
     }
 
@@ -18,7 +21,7 @@ class TarifasAnuales extends BaseController
             SELECT t.*, cl.razon_social
             FROM tarifas_anuales t
             JOIN clientes cl ON cl.id = t.cliente_id
-            WHERE t.activo = 1
+            WHERE t.activo = 1 AND " . CarteraModel::condicion('t.cliente_id') . "
             ORDER BY cl.razon_social, t.anio DESC
         ")->getResult();
 
@@ -48,7 +51,7 @@ class TarifasAnuales extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('tarifas_anuales')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['error' => 'Tarifa no encontrada.']);
         }
         return $this->response->setJSON($row);
@@ -58,6 +61,9 @@ class TarifasAnuales extends BaseController
     {
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? 0)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['concepto'] = $data['concepto'] ?? null;
         $data['observaciones'] = $data['observaciones'] ?? null;
         $data['usuario_id'] = session('user_id');
@@ -83,11 +89,14 @@ class TarifasAnuales extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('tarifas_anuales')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Tarifa no encontrada.']);
         }
 
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? $row->cliente_id)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['concepto'] = $data['concepto'] ?? null;
         $data['observaciones'] = $data['observaciones'] ?? null;
 
@@ -113,7 +122,7 @@ class TarifasAnuales extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('tarifas_anuales')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Tarifa no encontrada.']);
         }
 

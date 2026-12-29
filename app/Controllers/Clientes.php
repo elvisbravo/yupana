@@ -42,7 +42,7 @@ class Clientes extends BaseController
                         AND tm2.fecha_inicio <= CURDATE()
                         AND (tm2.fecha_fin IS NULL OR tm2.fecha_fin >= CURDATE())
                 )
-            WHERE c.estado = 'activo'" . $condicionTipo . "
+            WHERE c.estado = 'activo'" . $condicionTipo . ' AND ' . CarteraModel::condicion('c.id') . "
             ORDER BY c.created_at DESC
         ")->getResult();
 
@@ -133,7 +133,7 @@ class Clientes extends BaseController
         $model = new ClienteModel();
         $cliente = $model->find($id);
 
-        if (!$cliente) {
+        if (!$cliente || !CarteraModel::puedeVer($id)) {
             return $this->response->setJSON(['error' => 'Cliente no encontrado.']);
         }
 
@@ -184,7 +184,7 @@ class Clientes extends BaseController
         $db->transStart();
 
         $data = $this->request->getPost();
-        unset($data['tipo']); // el tipo no se cambia desde el formulario
+        unset($data['tipo'], $data['id']); // el tipo no se cambia desde el formulario, y con un id se sobrescribiría otro cliente
         $data['usuario_registro_id'] = session('user_id');
         $data['presenta_balance'] = $this->request->getPost('presenta_balance') ? 1 : 0;
         $model->save($data);
@@ -221,6 +221,7 @@ class Clientes extends BaseController
                 'message' => 'No se pudo registrar el cliente.',
             ]);
         }
+        CarteraModel::asignarAlCreador((int) $clienteId);
 
         return $this->response->setJSON([
             'success' => true,
@@ -233,7 +234,7 @@ class Clientes extends BaseController
         $model = new ClienteModel();
 
         $cliente = $model->find($id);
-        if (!$cliente) {
+        if (!$cliente || !CarteraModel::puedeVer($id)) {
             return $this->response->setJSON([
                 'success' => false,
                 'message' => 'Cliente no encontrado.',
@@ -330,7 +331,7 @@ class Clientes extends BaseController
         $model = new ClienteModel();
         $cliente = $model->find($id);
 
-        if (!$cliente) {
+        if (!$cliente || !CarteraModel::puedeVer($id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
         }
         if ($cliente->tipo === 'contable') {
@@ -338,6 +339,7 @@ class Clientes extends BaseController
         }
 
         $model->update($id, ['tipo' => 'contable']);
+        CarteraModel::asignarAlCreador((int) $id);
 
         return $this->response->setJSON(['success' => true, 'message' => 'Cliente convertido en cliente contable.']);
     }
@@ -347,7 +349,7 @@ class Clientes extends BaseController
         $model = new ClienteModel();
         $cliente = $model->find($id);
 
-        if (!$cliente) {
+        if (!$cliente || !CarteraModel::puedeVer($id)) {
             return $this->response->setJSON([
                 'success' => false,
                 'message' => 'Cliente no encontrado.',

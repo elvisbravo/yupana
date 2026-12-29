@@ -196,5 +196,21 @@
         });
     });
 
+    $('restringir').addEventListener('change', function () {
+        var caja = this;
+        var activa = caja.checked;
+        var sin = clientes.filter(function (c) { return !c.responsable; }).length;
+        var pregunta = activa
+            ? '¿Activar que cada persona vea solo sus clientes?' + (sin ? '\n\n' + plural(sin, 'cliente no tiene', 'clientes no tienen') + ' responsable. Si tampoco tienen apoyo, solo los verán Administrador y Socio.' : '')
+            : '¿Desactivar? Todos volverán a ver todos los clientes.';
+        caja.checked = !activa; // cambia solo cuando el servidor confirma
+        if (!confirm(pregunta)) return;
+        pedir('restringir', new URLSearchParams({ activa: activa ? '1' : '0' })).then(function (res) {
+            if (!res) return;
+            caja.checked = res.activa;
+            avisar(res.activa ? 'Activado: cada persona ve solo sus clientes.' : 'Desactivado: todos ven todos los clientes.', 'success');
+        });
+    });
+
     pedir('datos');
 })();

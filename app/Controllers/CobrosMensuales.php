@@ -2,16 +2,20 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class CobrosMensuales extends BaseController
 {
     public function index()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         $data['servicios'] = $db->table('servicios_contratados sc')
             ->select('sc.id, sc.cliente_id, ts.nombre as servicio_nombre')
             ->join('tipos_servicio ts', 'ts.id = sc.tipo_servicio_id')
             ->where('sc.activo', 1)
+            ->where(new RawSql(CarteraModel::condicion('sc.cliente_id')))
             ->orderBy('sc.id')
             ->get()->getResult();
         return view('cobros_mensuales/index', $data);
@@ -26,7 +30,7 @@ class CobrosMensuales extends BaseController
             JOIN clientes cl ON cl.id = c.cliente_id
             LEFT JOIN servicios_contratados sc ON sc.id = c.servicio_contratado_id
             LEFT JOIN tipos_servicio ts ON ts.id = sc.tipo_servicio_id
-            WHERE c.activo = 1
+            WHERE c.activo = 1 AND " . CarteraModel::condicion('c.cliente_id') . "
             ORDER BY c.fecha_emision DESC, cl.razon_social
         ")->getResult();
 
@@ -74,7 +78,7 @@ class CobrosMensuales extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('cobros_mensuales')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['error' => 'Cobro no encontrado.']);
         }
         return $this->response->setJSON($row);
@@ -84,7 +88,10 @@ class CobrosMensuales extends BaseController
     {
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
-        $data['servicio_contratado_id'] = $data['servicio_contratado_id'] ?: null;
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? 0)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
+        $data['servicio_contratado_id'] = ($data['servicio_contratado_id'] ?? null) ?: null;
         $data['concepto'] = $data['concepto'] ?? null;
         $data['observaciones'] = $data['observaciones'] ?? null;
         $data['usuario_id'] = session('user_id');
@@ -111,7 +118,7 @@ class CobrosMensuales extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('cobros_mensuales')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Cobro no encontrado.']);
         }
         if ($row->estado === 'anulado') {
@@ -122,7 +129,10 @@ class CobrosMensuales extends BaseController
         }
 
         $data = $this->request->getPost();
-        $data['servicio_contratado_id'] = $data['servicio_contratado_id'] ?: null;
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? $row->cliente_id)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
+        $data['servicio_contratado_id'] = ($data['servicio_contratado_id'] ?? null) ?: null;
         $data['concepto'] = $data['concepto'] ?? null;
         $data['observaciones'] = $data['observaciones'] ?? null;
 
@@ -149,7 +159,7 @@ class CobrosMensuales extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('cobros_mensuales')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Cobro no encontrado.']);
         }
 
@@ -169,6 +179,7 @@ class CobrosMensuales extends BaseController
             ->select('sc.id, ts.nombre as servicio_nombre')
             ->join('tipos_servicio ts', 'ts.id = sc.tipo_servicio_id')
             ->where('sc.cliente_id', $cliente_id)
+            ->where(new RawSql(CarteraModel::condicion('sc.cliente_id')))
             ->where('sc.activo', 1)
             ->get()->getResult();
         return $this->response->setJSON($rows);

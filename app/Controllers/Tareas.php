@@ -2,14 +2,32 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class Tareas extends BaseController
 {
+    /** Quien ve solo sus clientes ve las tareas de ellos, las que tiene asignadas y las que creó. */
+    private function condicion(): string
+    {
+        $yo = (int) session('user_id');
+
+        return '(' . CarteraModel::condicion('t.cliente_id') . " OR t.asignado_a_id = $yo OR t.creado_por_id = $yo)";
+    }
+
+    private function puedeVer(object $tarea): bool
+    {
+        $yo = (int) session('user_id');
+
+        return (int) $tarea->asignado_a_id === $yo || (int) $tarea->creado_por_id === $yo || CarteraModel::puedeVer($tarea->cliente_id);
+    }
+
     private function renderView($titulo, $filtro)
     {
         $db = \Config\Database::connect();
         $data['titulo'] = $titulo;
         $data['filtro'] = $filtro;
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         $data['usuarios'] = $db->table('usuarios')->where('estado', 'activo')->orderBy('nombres')->get()->getResult();
         return view('tareas/index', $data);
     }
@@ -49,7 +67,7 @@ class Tareas extends BaseController
             LEFT JOIN clientes cl ON cl.id = t.cliente_id
             LEFT JOIN usuarios a ON a.id = t.asignado_a_id
             JOIN usuarios c ON c.id = t.creado_por_id
-            WHERE $where
+            WHERE $where AND " . $this->condicion() . "
             ORDER BY t.fecha_vencimiento IS NULL, t.fecha_vencimiento, t.created_at DESC
         ")->getResult();
 
@@ -105,7 +123,7 @@ class Tareas extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('tareas')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['error' => 'Tarea no encontrada.']);
+        if (!$row || !$this->puedeVer($row)) return $this->response->setJSON(['error' => 'Tarea no encontrada.']);
         return $this->response->setJSON($row);
     }
 
@@ -113,10 +131,14 @@ class Tareas extends BaseController
     {
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
-        $data['cliente_id'] = $data['cliente_id'] ?: null;
-        $data['asignado_a_id'] = $data['asignado_a_id'] ?: null;
+        $data['cliente_id'] = ($data['cliente_id'] ?? null) ?: null;
+        if ($data['cliente_id'] && !CarteraModel::puedeVer($data['cliente_id'])) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
+        // Sin persona elegida, queda a cargo de quien lleva al cliente.
+        $data['asignado_a_id'] = ($data['asignado_a_id'] ?? null) ?: CarteraModel::responsableDe($data['cliente_id']);
         $data['descripcion'] = $data['descripcion'] ?? null;
-        $data['fecha_vencimiento'] = $data['fecha_vencimiento'] ?: null;
+        $data['fecha_vencimiento'] = ($data['fecha_vencimiento'] ?? null) ?: null;
         $data['creado_por_id'] = session('user_id');
 
         $db->table('tareas')->insert($data);
@@ -131,13 +153,16 @@ class Tareas extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('tareas')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['success' => false, 'message' => 'Tarea no encontrada.']);
+        if (!$row || !$this->puedeVer($row)) return $this->response->setJSON(['success' => false, 'message' => 'Tarea no encontrada.']);
 
         $data = $this->request->getPost();
-        $data['cliente_id'] = $data['cliente_id'] ?: null;
-        $data['asignado_a_id'] = $data['asignado_a_id'] ?: null;
+        $data['cliente_id'] = ($data['cliente_id'] ?? null) ?: null;
+        if ($data['cliente_id'] && (int) $data['cliente_id'] !== (int) $row->cliente_id && !CarteraModel::puedeVer($data['cliente_id'])) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
+        $data['asignado_a_id'] = ($data['asignado_a_id'] ?? null) ?: null;
         $data['descripcion'] = $data['descripcion'] ?? null;
-        $data['fecha_vencimiento'] = $data['fecha_vencimiento'] ?: null;
+        $data['fecha_vencimiento'] = ($data['fecha_vencimiento'] ?? null) ?: null;
 
         $db->table('tareas')->where('id', $id)->update($data);
 
@@ -151,7 +176,7 @@ class Tareas extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('tareas')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['success' => false, 'message' => 'Tarea no encontrada.']);
+        if (!$row || !$this->puedeVer($row)) return $this->response->setJSON(['success' => false, 'message' => 'Tarea no encontrada.']);
         if ($row->estado === 'completada') {
             return $this->response->setJSON(['success' => false, 'message' => 'La tarea ya está completada.']);
         }
@@ -168,7 +193,7 @@ class Tareas extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('tareas')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['success' => false, 'message' => 'Tarea no encontrada.']);
+        if (!$row || !$this->puedeVer($row)) return $this->response->setJSON(['success' => false, 'message' => 'Tarea no encontrada.']);
 
         $db->table('tareas')->where('id', $id)->update(['estado' => 'cancelada']);
 

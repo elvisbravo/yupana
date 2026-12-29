@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class TarifasVigentes extends BaseController
 {
     public function index()
@@ -17,7 +19,7 @@ class TarifasVigentes extends BaseController
                    cl.razon_social
             FROM tarifas_mensuales t
             JOIN clientes cl ON cl.id = t.cliente_id
-            WHERE t.fecha_fin IS NULL AND t.activo = 1
+            WHERE t.fecha_fin IS NULL AND t.activo = 1 AND " . CarteraModel::condicion('t.cliente_id') . "
             ORDER BY cl.razon_social
         ")->getResult();
 

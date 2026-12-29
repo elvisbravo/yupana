@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class ReporteCobranza extends BaseController
 {
     public function index()
@@ -24,7 +26,7 @@ class ReporteCobranza extends BaseController
                    SUM(c.monto - c.monto_pagado) as saldo_pendiente
             FROM cobros_mensuales c
             JOIN clientes cl ON cl.id = c.cliente_id
-            WHERE c.activo = 1
+            WHERE c.activo = 1 AND " . CarteraModel::condicion('c.cliente_id') . "
         ";
         $params = [];
         if ($periodo) {

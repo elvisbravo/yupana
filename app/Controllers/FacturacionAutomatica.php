@@ -2,6 +2,9 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class FacturacionAutomatica extends BaseController
 {
     private const MESES = [
@@ -112,7 +115,7 @@ class FacturacionAutomatica extends BaseController
                    (fae.cliente_id IS NOT NULL) as excluido
             FROM clientes c
             LEFT JOIN facturacion_automatica_exclusiones fae ON fae.cliente_id = c.id
-            WHERE c.estado = 'activo' AND c.tipo = 'contable'
+            WHERE c.estado = 'activo' AND c.tipo = 'contable' AND " . CarteraModel::condicion('c.id') . "
             ORDER BY c.razon_social
         ")->getResult();
 
@@ -124,10 +127,13 @@ class FacturacionAutomatica extends BaseController
         $db = \Config\Database::connect();
         $excluidos = array_map('intval', $this->request->getPost('excluidos') ?? []);
 
+        // Solo se tocan los clientes que la persona ve: las exclusiones de los demás se conservan.
+        $excluidos = array_filter($excluidos, static fn ($id) => CarteraModel::puedeVer($id));
+
         $db->transStart();
-        $db->table('facturacion_automatica_exclusiones')->emptyTable();
+        $db->table('facturacion_automatica_exclusiones')->where(new RawSql(CarteraModel::condicion('cliente_id')))->delete();
         if ($excluidos) {
-            $rows = array_map(fn ($id) => [
+            $rows = array_map(static fn ($id) => [
                 'cliente_id' => $id,
                 'usuario_id' => session('user_id'),
             ], $excluidos);

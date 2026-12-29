@@ -2,8 +2,11 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class Auditoria extends BaseController
 {
+    // El registro mezcla datos de todos los clientes: no lo ve quien tiene la cartera restringida.
     public function index()
     {
         return redirect()->to('/auditoria/logs');
@@ -11,6 +14,9 @@ class Auditoria extends BaseController
 
     public function logs()
     {
+        if (CarteraModel::restringe()) {
+            return redirect()->to('/home');
+        }
         $db = \Config\Database::connect();
         $data['tablas'] = $db->query("SELECT DISTINCT tabla FROM log_auditoria ORDER BY tabla")->getResult();
         return view('auditoria/logs', $data);
@@ -18,6 +24,9 @@ class Auditoria extends BaseController
 
     public function listar()
     {
+        if (CarteraModel::restringe()) {
+            return $this->response->setStatusCode(403)->setJSON(['data' => []]);
+        }
         $db = \Config\Database::connect();
         $tabla = $this->request->getGet('tabla');
         $desde = $this->request->getGet('desde');
@@ -72,6 +81,9 @@ class Auditoria extends BaseController
 
     public function config()
     {
+        if (CarteraModel::restringe()) {
+            return redirect()->to('/home');
+        }
         $db = \Config\Database::connect();
 
         $tables = $db->query("

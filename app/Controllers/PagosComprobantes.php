@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class PagosComprobantes extends BaseController
 {
     public function listar($comprobanteId)
@@ -9,7 +11,7 @@ class PagosComprobantes extends BaseController
         $db = \Config\Database::connect();
 
         $comprobante = $this->obtenerComprobante($db, (int) $comprobanteId);
-        if (!$comprobante) {
+        if (!$comprobante || !CarteraModel::puedeVer($comprobante->cliente_id)) {
             return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'Comprobante no encontrado.']);
         }
 
@@ -57,7 +59,7 @@ class PagosComprobantes extends BaseController
 
         // Bloquea el comprobante para que dos pagos simultáneos no sobrepasen el total.
         $comprobante = $db->query('SELECT * FROM comprobantes_emitidos WHERE id = ? FOR UPDATE', [(int) $comprobanteId])->getRow();
-        if (!$comprobante) {
+        if (!$comprobante || !CarteraModel::puedeVer($comprobante->cliente_id)) {
             $db->transComplete();
             return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'Comprobante no encontrado.']);
         }
@@ -109,6 +111,10 @@ class PagosComprobantes extends BaseController
 
         $db->transStart();
         $comprobante = $db->query('SELECT * FROM comprobantes_emitidos WHERE id = ? FOR UPDATE', [$pago->comprobante_id])->getRow();
+        if (!$comprobante || !CarteraModel::puedeVer($comprobante->cliente_id)) {
+            $db->transComplete();
+            return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'Pago no encontrado.']);
+        }
         $db->table('pagos')->where('id', $pago->id)->update(['activo' => 0]);
         $this->recalcular($db, $comprobante);
         $db->transComplete();

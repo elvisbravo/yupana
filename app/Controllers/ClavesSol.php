@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 /**
  * Usuario y clave SOL de los clientes. La clave se guarda cifrada, solo se entrega a pedido
  * (mostrar o copiar), solo a los roles autorizados, y cada acceso queda registrado.
@@ -21,7 +23,7 @@ class ClavesSol extends BaseController
     /** Datos para la ventana. Nunca incluye la clave. */
     public function ver($clienteId)
     {
-        if ($error = $this->rechazo()) {
+        if ($error = $this->rechazo((int) $clienteId)) {
             return $error;
         }
         $db = \Config\Database::connect();
@@ -50,7 +52,7 @@ class ClavesSol extends BaseController
     /** Entrega la clave para mostrarla, copiarla o entrar a SOL con la extensión, y lo registra. */
     public function revelar($clienteId)
     {
-        if ($error = $this->rechazo()) {
+        if ($error = $this->rechazo((int) $clienteId)) {
             return $error;
         }
         $accion = $this->request->getPost('accion');
@@ -84,7 +86,7 @@ class ClavesSol extends BaseController
     /** Crea o actualiza. Al editar, si la clave llega vacía se conserva la guardada. */
     public function guardar($clienteId)
     {
-        if ($error = $this->rechazo()) {
+        if ($error = $this->rechazo((int) $clienteId)) {
             return $error;
         }
         $usuario = trim((string) $this->request->getPost('usuario'));
@@ -126,14 +128,17 @@ class ClavesSol extends BaseController
         return $this->json(['success' => true, 'message' => 'Claves guardadas.']);
     }
 
-    // Solo peticiones de la propia aplicación (AJAX) y de roles autorizados.
-    private function rechazo()
+    // Solo peticiones de la propia aplicación (AJAX), de roles autorizados y sobre clientes que la persona puede ver.
+    private function rechazo(int $clienteId)
     {
         if (!$this->request->isAJAX()) {
             return $this->error('Petición no permitida.', 403);
         }
         if (!self::autorizado()) {
             return $this->error('Tu rol no tiene permiso para ver o cambiar claves SOL.', 403);
+        }
+        if (!CarteraModel::puedeVer($clienteId)) {
+            return $this->error('Cliente no encontrado.', 404);
         }
 
         return null;

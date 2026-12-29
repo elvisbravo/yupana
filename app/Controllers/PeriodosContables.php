@@ -2,12 +2,15 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class PeriodosContables extends BaseController
 {
     public function apertura()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         return view('periodos_contables/apertura', $data);
     }
 
@@ -33,7 +36,7 @@ class PeriodosContables extends BaseController
             SELECT p.*, cl.razon_social
             FROM periodos_contables p
             JOIN clientes cl ON cl.id = p.cliente_id
-            WHERE p.activo = 1
+            WHERE p.activo = 1 AND " . CarteraModel::condicion('p.cliente_id') . "
             ORDER BY cl.razon_social, p.anio DESC, p.mes DESC
         ")->getResult();
 
@@ -47,7 +50,7 @@ class PeriodosContables extends BaseController
             SELECT p.*, cl.razon_social
             FROM periodos_contables p
             JOIN clientes cl ON cl.id = p.cliente_id
-            WHERE p.activo = 1 AND p.estado IN ('abierto','en_proceso')
+            WHERE p.activo = 1 AND " . CarteraModel::condicion('p.cliente_id') . " AND p.estado IN ('abierto','en_proceso')
             ORDER BY cl.razon_social, p.anio DESC, p.mes DESC
         ")->getResult();
 
@@ -61,7 +64,7 @@ class PeriodosContables extends BaseController
             SELECT p.*, cl.razon_social
             FROM periodos_contables p
             JOIN clientes cl ON cl.id = p.cliente_id
-            WHERE p.activo = 1 AND p.estado = 'cerrado'
+            WHERE p.activo = 1 AND " . CarteraModel::condicion('p.cliente_id') . " AND p.estado = 'cerrado'
             ORDER BY cl.razon_social, p.anio DESC, p.mes DESC
         ")->getResult();
 
@@ -123,7 +126,7 @@ class PeriodosContables extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('periodos_contables')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['error' => 'Período no encontrado.']);
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) return $this->response->setJSON(['error' => 'Período no encontrado.']);
         return $this->response->setJSON($row);
     }
 
@@ -131,8 +134,11 @@ class PeriodosContables extends BaseController
     {
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? 0)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['observaciones'] = $data['observaciones'] ?? null;
-        $data['numero_operaciones'] = $data['numero_operaciones'] ?: null;
+        $data['numero_operaciones'] = ($data['numero_operaciones'] ?? null) ?: null;
 
         $existing = $db->table('periodos_contables')
             ->where('cliente_id', $data['cliente_id'])
@@ -153,11 +159,14 @@ class PeriodosContables extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('periodos_contables')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['success' => false, 'message' => 'Período no encontrado.']);
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) return $this->response->setJSON(['success' => false, 'message' => 'Período no encontrado.']);
 
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? $row->cliente_id)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
         $data['observaciones'] = $data['observaciones'] ?? null;
-        $data['numero_operaciones'] = $data['numero_operaciones'] ?: null;
+        $data['numero_operaciones'] = ($data['numero_operaciones'] ?? null) ?: null;
 
         if (isset($data['fecha_cierre']) && !$data['fecha_cierre']) unset($data['fecha_cierre']);
         if (isset($data['fecha_presentacion']) && !$data['fecha_presentacion']) unset($data['fecha_presentacion']);
@@ -182,7 +191,7 @@ class PeriodosContables extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('periodos_contables')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['success' => false, 'message' => 'Período no encontrado.']);
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) return $this->response->setJSON(['success' => false, 'message' => 'Período no encontrado.']);
         if ($row->estado === 'cerrado' || $row->estado === 'presentado') {
             return $this->response->setJSON(['success' => false, 'message' => 'El período ya está cerrado o presentado.']);
         }
@@ -200,7 +209,7 @@ class PeriodosContables extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('periodos_contables')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['success' => false, 'message' => 'Período no encontrado.']);
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) return $this->response->setJSON(['success' => false, 'message' => 'Período no encontrado.']);
         if ($row->estado !== 'cerrado') {
             return $this->response->setJSON(['success' => false, 'message' => 'Solo se pueden presentar períodos cerrados.']);
         }
@@ -217,7 +226,7 @@ class PeriodosContables extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('periodos_contables')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['success' => false, 'message' => 'Período no encontrado.']);
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) return $this->response->setJSON(['success' => false, 'message' => 'Período no encontrado.']);
 
         $db->table('periodos_contables')->where('id', $id)->update(['activo' => 0]);
 

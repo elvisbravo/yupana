@@ -12,6 +12,73 @@ class CarteraModel extends Model
     protected $table      = 'cliente_responsables';
     protected $returnType = 'object';
 
+    // Ven todos los clientes aunque la restricción esté encendida.
+    public const ROLES_VEN_TODO = ['ADMIN', 'SOCIO'];
+
+    /** ¿Está encendido "cada uno ve solo sus clientes"? */
+    public static function activada(): bool
+    {
+        $empresa = \Config\Database::connect()->query('SELECT * FROM empresa ORDER BY id LIMIT 1')->getRow();
+
+        return (bool) ($empresa->cartera_restringida ?? 0);
+    }
+
+    /** ¿La persona de la sesión ve solo sus clientes? */
+    public static function restringe(): bool
+    {
+        $rol = \Config\Database::connect()->table('roles')->select('codigo')->where('id', (int) session('rol_id'))->get()->getRow();
+
+        return !($rol && in_array($rol->codigo, self::ROLES_VEN_TODO, true)) && self::activada();
+    }
+
+    /**
+     * Condición SQL que deja solo los clientes que la persona de la sesión puede ver. $columna es la del id del cliente.
+     * Los de tipo facturación (compradores ocasionales) no se reparten: los ven todos.
+     */
+    public static function condicion(string $columna): string
+    {
+        if (!self::restringe()) {
+            return '1 = 1';
+        }
+
+        return $columna . " IN (SELECT car_c.id FROM clientes car_c WHERE car_c.tipo = 'facturacion'
+            OR EXISTS (SELECT 1 FROM cliente_responsables car_r
+                WHERE car_r.cliente_id = car_c.id AND car_r.hasta IS NULL AND car_r.usuario_id = " . (int) session('user_id') . '))';
+    }
+
+    public static function puedeVer($clienteId): bool
+    {
+        return !self::restringe() || (bool) \Config\Database::connect()
+            ->query('SELECT 1 FROM clientes c WHERE c.id = ? AND ' . self::condicion('c.id'), [(int) $clienteId])->getRow();
+    }
+
+    /** Id de quien es responsable del cliente (activo), o null. */
+    public static function responsableDe($clienteId): ?int
+    {
+        $fila = $clienteId ? \Config\Database::connect()->query("
+            SELECT u.id FROM cliente_responsables cr JOIN usuarios u ON u.id = cr.usuario_id AND u.estado = 'activo'
+            WHERE cr.cliente_id = ? AND cr.tipo = 'responsable' AND cr.hasta IS NULL LIMIT 1", [(int) $clienteId])->getRow() : null;
+
+        return $fila ? (int) $fila->id : null;
+    }
+
+    /** Quien registra un cliente y ve solo los suyos se queda con él: responsable si su rol lo permite, si no apoyo. */
+    public static function asignarAlCreador(int $clienteId): void
+    {
+        if (!self::restringe() || self::tieneAsignado($clienteId)) {
+            return;
+        }
+        $rol = \Config\Database::connect()->table('roles')->select('codigo')->where('id', (int) session('rol_id'))->get()->getRow();
+        $tipo = $rol && in_array($rol->codigo, self::ROLES_RESPONSABLE, true) ? 'responsable' : 'apoyo';
+        (new self())->asignar([$clienteId], (int) session('user_id'), $tipo, (int) session('user_id'));
+    }
+
+    private static function tieneAsignado(int $clienteId): bool
+    {
+        return (bool) \Config\Database::connect()->table('cliente_responsables')
+            ->where(['cliente_id' => $clienteId, 'usuario_id' => (int) session('user_id')])->where('hasta', null)->countAllResults();
+    }
+
     /** Asignaciones vigentes por cliente: [cliente_id => ['responsable' => fila|null, 'apoyos' => [filas]]]. */
     public function porCliente(): array
     {

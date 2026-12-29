@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use CodeIgniter\Database\RawSql;
 use CodeIgniter\Model;
 
 /**
@@ -9,7 +10,8 @@ use CodeIgniter\Model;
  *
  * Reglas de agentes:
  *  - Un chat sin agente lo toma el primero que responde.
- *  - Un agente ve sus chats y los que no tienen agente.
+ *  - Un agente ve sus chats y los que no tienen agente (con la cartera restringida, solo si son de sus clientes
+ *    o de un número que no es de ningún cliente).
  *  - Un supervisor (roles.nivel >= NIVEL_SUPERVISOR) ve todos y puede transferir.
  */
 class WaChatModel extends Model
@@ -59,7 +61,11 @@ class WaChatModel extends Model
 
     public function puedeVer(object $chat, int $usuarioId, bool $supervisor): bool
     {
-        return $supervisor || $chat->agente_id === null || (int) $chat->agente_id === $usuarioId;
+        if ($supervisor || ($chat->agente_id !== null && (int) $chat->agente_id === $usuarioId)) {
+            return true;
+        }
+
+        return $chat->agente_id === null && ($chat->cliente_id === null || CarteraModel::puedeVer($chat->cliente_id));
     }
 
     /**
@@ -87,7 +93,10 @@ class WaChatModel extends Model
             ->where('c.archivado', 0);
 
         if (!$supervisor) {
-            $b->groupStart()->where('c.agente_id', $usuarioId)->orWhere('c.agente_id IS NULL')->groupEnd();
+            $b->groupStart()->where('c.agente_id', $usuarioId)
+                ->orGroupStart()->where('c.agente_id IS NULL')
+                    ->where(new RawSql('(c.cliente_id IS NULL OR ' . CarteraModel::condicion('c.cliente_id') . ')'))->groupEnd()
+                ->groupEnd();
         }
 
         if ($filtro === 'mios') {
@@ -303,6 +312,7 @@ class WaChatModel extends Model
         return $this->db->table('clientes')
             ->select('id, ruc, razon_social, telefono')
             ->where("TRIM(COALESCE(telefono, '')) !=", '')
+            ->where(new RawSql(CarteraModel::condicion('id')))
             ->groupStart()->like('razon_social', $q)->orLike('ruc', $q)->orLike('nombre_comercial', $q)->groupEnd()
             ->orderBy("estado = 'activo'", 'DESC', false)
             ->orderBy('razon_social')

@@ -2,13 +2,16 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class Vencimientos extends BaseController
 {
     public function index()
     {
         $db = \Config\Database::connect();
         $data['anios'] = $db->query("SELECT DISTINCT anio FROM vencimientos_renta ORDER BY anio DESC")->getResult();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         return view('vencimientos/index', $data);
     }
 
@@ -144,7 +147,7 @@ class Vencimientos extends BaseController
         }
 
         $cliente = $db->table('clientes')->where('id', $clienteId)->get()->getRow();
-        if (!$cliente) {
+        if (!$cliente || !CarteraModel::puedeVer($clienteId)) {
             return $this->response->setJSON(['error' => 'Cliente no encontrado.']);
         }
 

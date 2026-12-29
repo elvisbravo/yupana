@@ -2,14 +2,31 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class Alertas extends BaseController
 {
+    /** Quien ve solo sus clientes ve las alertas de ellos, las que tiene asignadas y las generales (sin cliente ni persona). */
+    private function condicion(): string
+    {
+        return '(' . CarteraModel::condicion('a.cliente_id') . ' OR a.usuario_asignado_id = ' . (int) session('user_id')
+            . ' OR (a.cliente_id IS NULL AND a.usuario_asignado_id IS NULL))';
+    }
+
+    private function puedeVer(object $alerta): bool
+    {
+        return (int) $alerta->usuario_asignado_id === (int) session('user_id')
+            || (!$alerta->cliente_id && !$alerta->usuario_asignado_id)
+            || CarteraModel::puedeVer($alerta->cliente_id);
+    }
+
     private function renderView($titulo, $tipo)
     {
         $db = \Config\Database::connect();
         $data['titulo'] = $titulo;
         $data['tipo'] = $tipo;
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         $data['usuarios'] = $db->table('usuarios')->where('estado', 'activo')->orderBy('nombres')->get()->getResult();
         return view('alertas/index', $data);
     }
@@ -47,7 +64,7 @@ class Alertas extends BaseController
             FROM alertas_sistema a
             LEFT JOIN clientes cl ON cl.id = a.cliente_id
             LEFT JOIN usuarios u ON u.id = a.usuario_asignado_id
-            WHERE a.tipo = ?
+            WHERE a.tipo = ? AND " . $this->condicion() . "
             ORDER BY a.fecha_alerta, a.created_at DESC
         ", [$tipo])->getResult();
 
@@ -96,7 +113,7 @@ class Alertas extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('alertas_sistema')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['error' => 'Alerta no encontrada.']);
+        if (!$row || !$this->puedeVer($row)) return $this->response->setJSON(['error' => 'Alerta no encontrada.']);
         return $this->response->setJSON($row);
     }
 
@@ -104,8 +121,12 @@ class Alertas extends BaseController
     {
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
-        $data['cliente_id'] = $data['cliente_id'] ?: null;
-        $data['usuario_asignado_id'] = $data['usuario_asignado_id'] ?: null;
+        $data['cliente_id'] = ($data['cliente_id'] ?? null) ?: null;
+        if ($data['cliente_id'] && !CarteraModel::puedeVer($data['cliente_id'])) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
+        // Sin persona elegida, queda a cargo de quien lleva al cliente.
+        $data['usuario_asignado_id'] = ($data['usuario_asignado_id'] ?? null) ?: CarteraModel::responsableDe($data['cliente_id']);
         $data['mensaje'] = $data['mensaje'] ?? null;
 
         $db->table('alertas_sistema')->insert($data);
@@ -120,11 +141,14 @@ class Alertas extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('alertas_sistema')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['success' => false, 'message' => 'Alerta no encontrada.']);
+        if (!$row || !$this->puedeVer($row)) return $this->response->setJSON(['success' => false, 'message' => 'Alerta no encontrada.']);
 
         $data = $this->request->getPost();
-        $data['cliente_id'] = $data['cliente_id'] ?: null;
-        $data['usuario_asignado_id'] = $data['usuario_asignado_id'] ?: null;
+        $data['cliente_id'] = ($data['cliente_id'] ?? null) ?: null;
+        if ($data['cliente_id'] && (int) $data['cliente_id'] !== (int) $row->cliente_id && !CarteraModel::puedeVer($data['cliente_id'])) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
+        $data['usuario_asignado_id'] = ($data['usuario_asignado_id'] ?? null) ?: null;
         $data['mensaje'] = $data['mensaje'] ?? null;
 
         $db->table('alertas_sistema')->where('id', $id)->update($data);
@@ -139,7 +163,7 @@ class Alertas extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('alertas_sistema')->where('id', $id)->get()->getRow();
-        if (!$row) return $this->response->setJSON(['success' => false, 'message' => 'Alerta no encontrada.']);
+        if (!$row || !$this->puedeVer($row)) return $this->response->setJSON(['success' => false, 'message' => 'Alerta no encontrada.']);
 
         $db->table('alertas_sistema')->where('id', $id)->update(['estado' => $nuevoEstado]);
 

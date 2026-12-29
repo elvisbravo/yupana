@@ -2,12 +2,15 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 class ServiciosContratados extends BaseController
 {
     public function index()
     {
         $db = \Config\Database::connect();
-        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->orderBy('razon_social')->get()->getResult();
+        $data['clientes'] = $db->table('clientes')->where('estado', 'activo')->where('tipo', 'contable')->where(new RawSql(CarteraModel::condicion('id')))->orderBy('razon_social')->get()->getResult();
         $data['tipos'] = $db->table('tipos_servicio')->where('activo', 1)->orderBy('nombre')->get()->getResult();
         return view('servicios_contratados/index', $data);
     }
@@ -20,7 +23,7 @@ class ServiciosContratados extends BaseController
             FROM servicios_contratados s
             JOIN clientes cl ON cl.id = s.cliente_id
             JOIN tipos_servicio ts ON ts.id = s.tipo_servicio_id
-            WHERE s.activo = 1
+            WHERE s.activo = 1 AND " . CarteraModel::condicion('s.cliente_id') . "
             ORDER BY cl.razon_social, s.fecha_inicio DESC
         ")->getResult();
 
@@ -50,7 +53,7 @@ class ServiciosContratados extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('servicios_contratados')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['error' => 'Servicio no encontrado.']);
         }
         return $this->response->setJSON($row);
@@ -60,9 +63,12 @@ class ServiciosContratados extends BaseController
     {
         $db = \Config\Database::connect();
         $data = $this->request->getPost();
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? 0)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
 
         $data['fecha_inicio'] = $data['fecha_inicio'] ?? null;
-        $data['fecha_fin'] = $data['fecha_fin'] ?: null;
+        $data['fecha_fin'] = ($data['fecha_fin'] ?? null) ?: null;
         $data['descripcion'] = $data['descripcion'] ?? null;
 
         $db->table('servicios_contratados')->insert($data);
@@ -77,12 +83,15 @@ class ServiciosContratados extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('servicios_contratados')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Servicio no encontrado.']);
         }
 
         $data = $this->request->getPost();
-        $data['fecha_fin'] = $data['fecha_fin'] ?: null;
+        if (!CarteraModel::puedeVer($data['cliente_id'] ?? $row->cliente_id)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Cliente no encontrado.']);
+        }
+        $data['fecha_fin'] = ($data['fecha_fin'] ?? null) ?: null;
         $data['descripcion'] = $data['descripcion'] ?? null;
 
         $db->table('servicios_contratados')->where('id', $id)->update($data);
@@ -97,7 +106,7 @@ class ServiciosContratados extends BaseController
     {
         $db = \Config\Database::connect();
         $row = $db->table('servicios_contratados')->where('id', $id)->get()->getRow();
-        if (!$row) {
+        if (!$row || !CarteraModel::puedeVer($row->cliente_id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Servicio no encontrado.']);
         }
 

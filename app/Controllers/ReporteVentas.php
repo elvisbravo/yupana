@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class ReporteVentas extends BaseController
 {
     public function index()
@@ -23,7 +25,7 @@ class ReporteVentas extends BaseController
             JOIN tipos_comprobante tc ON tc.id = c.tipo_comprobante_id
             LEFT JOIN clientes cl ON cl.id = c.cliente_id
             LEFT JOIN ubigeos u ON u.id = cl.ubigeo_id
-            WHERE c.tipo_envio_sunat = ?
+            WHERE c.tipo_envio_sunat = ? AND " . CarteraModel::condicion('c.cliente_id') . "
             ORDER BY c.fecha_emision ASC, c.serie ASC, CAST(c.numero AS UNSIGNED) ASC
         ", [$this->ambienteSunat()])->getResult();
 

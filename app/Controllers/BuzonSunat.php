@@ -2,6 +2,9 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+use CodeIgniter\Database\RawSql;
+
 /** Buzón SOL de los clientes. Los datos los trae el robot (proyecto yupana-buzon). */
 class BuzonSunat extends BaseController
 {
@@ -70,6 +73,7 @@ class BuzonSunat extends BaseController
             ->join('clientes c', "c.id = n.cliente_id AND c.estado = 'activo'")
             ->join('usuarios u', 'u.id = n.atendida_por', 'left')
             ->where('n.cliente_id', (int) $clienteId)
+            ->where(new RawSql(CarteraModel::condicion('n.cliente_id')))
             ->orderBy('n.fecha', 'DESC')->orderBy('n.id', 'DESC')
             ->get()->getResult();
         foreach ($filas as $f) {
@@ -89,6 +93,7 @@ class BuzonSunat extends BaseController
         $db = \Config\Database::connect();
         $db->table('sunat_notificaciones')
             ->where('id', (int) $id)
+            ->where(new RawSql(CarteraModel::condicion('cliente_id')))
             ->where('estado', $atendida ? 'nueva' : 'atendida')
             ->update([
                 'estado' => $atendida ? 'atendida' : 'nueva',
@@ -114,7 +119,7 @@ class BuzonSunat extends BaseController
             WHERE c.estado = 'activo'
                 AND ((cr.id IS NOT NULL AND c.tipo = 'contable')
                     OR EXISTS (SELECT 1 FROM sunat_notificaciones n WHERE n.cliente_id = c.id))
-                " . ($id ? 'AND c.id = ' . $id : '') . "
+                AND " . CarteraModel::condicion('c.id') . ($id ? ' AND c.id = ' . $id : '') . "
             ORDER BY c.razon_social
         ")->getResult();
 

@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class WhatsappRecordatorios extends BaseController
 {
     private const MESES = [
@@ -48,7 +50,7 @@ class WhatsappRecordatorios extends BaseController
             FROM facturas_mensajes_whatsapp f
             INNER JOIN comprobantes_emitidos c ON c.id = f.factura_id
             INNER JOIN clientes cl ON cl.id = f.cliente_id
-            WHERE 1=1
+            WHERE " . CarteraModel::condicion('f.cliente_id') . "
         ";
         $params = [];
         if ($periodo) {

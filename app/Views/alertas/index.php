@@ -71,7 +71,7 @@
                         <div class="col-md-6">
                             <label class="form-label">Asignar a</label>
                             <select class="form-select form-select-sm" name="usuario_asignado_id" id="f_asignado">
-                                <option value="">Seleccionar...</option>
+                                <option value="">Responsable del cliente</option>
                                 <?php foreach ($usuarios as $u): ?>
                                 <option value="<?= $u->id ?>"><?= esc($u->nombres . ' ' . $u->apellidos) ?></option>
                                 <?php endforeach; ?>

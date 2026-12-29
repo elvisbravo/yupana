@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\CarteraModel;
+
 class Comprobantes extends BaseController
 {
     public function index()
@@ -48,7 +50,7 @@ class Comprobantes extends BaseController
             FROM comprobantes_emitidos c
             JOIN tipos_comprobante tc ON tc.id = c.tipo_comprobante_id
             LEFT JOIN clientes cl ON cl.id = c.cliente_id
-            WHERE 1=1
+            WHERE " . CarteraModel::condicion('c.cliente_id') . "
         ";
         $params = [];
         if ($tipo) { $sql .= " AND c.tipo_comprobante_id = ?"; $params[] = $tipo; }
@@ -189,7 +191,7 @@ class Comprobantes extends BaseController
     {
         $db = \Config\Database::connect();
         $data['tipos'] = $db->query("SELECT id, nombre, abreviatura FROM tipos_comprobante WHERE activo = 1 ORDER BY id")->getResult();
-        $data['clientes'] = $db->query("SELECT id, ruc, razon_social, direccion FROM clientes WHERE estado = 'activo' ORDER BY razon_social")->getResult();
+        $data['clientes'] = $db->query("SELECT id, ruc, razon_social, direccion FROM clientes WHERE estado = 'activo' AND " . CarteraModel::condicion('id') . " ORDER BY razon_social")->getResult();
         $data['monedas'] = ['PEN', 'USD'];
         $data['sedes'] = $db->table('sedes')->where('empresa_id', 1)->where('activo', 1)->orderBy('nombre')->get()->getResult();
         $data['metodos'] = $db->table('metodos_pago')->where('activo', 1)->orderBy('nombre')->get()->getResult();
@@ -208,7 +210,7 @@ class Comprobantes extends BaseController
             LEFT JOIN regimenes_tributarios rt ON rt.id = c.regimen_actual_id
             WHERE c.id = ?
         ", [$id])->getRow();
-        if (!$cliente) return $this->response->setJSON(['error' => 'Cliente no encontrado']);
+        if (!$cliente || !CarteraModel::puedeVer($cliente->id)) return $this->response->setJSON(['error' => 'Cliente no encontrado']);
 
         $servicios = $db->query("
             SELECT sc.id, ts.nombre as servicio, ts.id as tipo_servicio_id,
@@ -279,7 +281,7 @@ class Comprobantes extends BaseController
         }
 
         $cliente = $db->table('clientes')->where('id', $data['cliente_id'])->get()->getRow();
-        if (!$cliente) {
+        if (!$cliente || !CarteraModel::puedeVer($cliente->id)) {
             return $fallo('Seleccione un cliente registrado (use el botón + para agregarlo con su RUC).');
         }
         if ($tipo->codigo === '01' && empty($cliente->ruc)) {
@@ -432,8 +434,19 @@ class Comprobantes extends BaseController
         ]);
     }
 
+    private function puedeVerComprobante(int $id): bool
+    {
+        $c = \Config\Database::connect()->table('comprobantes_emitidos')->select('cliente_id')->where('id', $id)->get()->getRow();
+
+        return !$c || CarteraModel::puedeVer($c->cliente_id);
+    }
+
     public function enviarSunat($id)
     {
+        if (!$this->puedeVerComprobante((int) $id)) {
+            return $this->response->setJSON(['success' => false, 'mensaje' => 'Comprobante no encontrado.']);
+        }
+
         $resultado = (new \App\Libraries\SunatClient())->enviar((int) $id);
 
         return $this->response->setJSON($resultado);
@@ -441,6 +454,10 @@ class Comprobantes extends BaseController
 
     public function regenerarPdf($id)
     {
+        if (!$this->puedeVerComprobante((int) $id)) {
+            return $this->response->setJSON(['success' => false, 'mensaje' => 'Comprobante no encontrado.']);
+        }
+
         try {
             $resultado = (new \App\Libraries\ComprobantePdf())->generar((int) $id);
         } catch (\Throwable $e) {
@@ -466,6 +483,9 @@ class Comprobantes extends BaseController
         }
 
         $existe = $db->table('clientes')->where('ruc', $data['ruc'])->get()->getRow();
+        if ($existe && !CarteraModel::puedeVer($existe->id)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Ese RUC ya está registrado y no es de tu cartera. Pide que te lo asignen.']);
+        }
         if ($existe) {
             return $this->response->setJSON([
                 'success' => true,
@@ -550,7 +570,7 @@ class Comprobantes extends BaseController
             WHERE c.id = ?
         ", [$id])->getRow();
 
-        if (!$comprobante || !in_array($comprobante->tipo_codigo, ['01', '03'], true) || $comprobante->estado_sunat !== 'aceptado') {
+        if (!$comprobante || !CarteraModel::puedeVer($comprobante->cliente_id) || !in_array($comprobante->tipo_codigo, ['01', '03'], true) || $comprobante->estado_sunat !== 'aceptado') {
             return redirect()->to('/comprobantes/ventas');
         }
 
@@ -581,7 +601,7 @@ class Comprobantes extends BaseController
             WHERE c.id = ?
         ", [$data['comprobante_referencia_id']])->getRow();
 
-        if (!$original || !in_array($original->tipo_codigo, ['01', '03'], true) || $original->estado_sunat !== 'aceptado') {
+        if (!$original || !CarteraModel::puedeVer($original->cliente_id) || !in_array($original->tipo_codigo, ['01', '03'], true) || $original->estado_sunat !== 'aceptado') {
             return $this->response->setJSON(['success' => false, 'message' => 'El comprobante original no es válido para generar una nota de crédito.']);
         }
 
