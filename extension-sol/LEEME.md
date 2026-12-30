@@ -10,7 +10,10 @@
 ## Usar
 En Clientes, abre el menú de un cliente con clave registrada y pulsa **Entrar a SOL**.
 
-Si ya hay una sesión de SUNAT abierta, ciérrala antes de entrar con otro cliente.
+Antes de entrar, la extensión cierra la sesión de SUNAT del cliente anterior. Si quedan pestañas de SUNAT abiertas,
+pide confirmación y las cierra: se pierde lo que no se haya enviado en ellas.
+
+Para tener dos clientes abiertos a la vez, usa dos perfiles de Chrome, cada uno con la extensión instalada.
 
 ## Actualizar
 Después de cambiar los archivos, pulsa el botón de recargar de la extensión y recarga Yupana.
